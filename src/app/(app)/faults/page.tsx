@@ -62,6 +62,25 @@ export default function FaultsPage() {
     </TableRow>
   );
 
+  const renderTable = (events: EventLog[]) => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Group ID</TableHead>
+          <TableHead>Feeder(s)</TableHead>
+          <TableHead className="hidden md:table-cell">Event Type</TableHead>
+          <TableHead className="hidden md:table-cell">Timestamp</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>{events.map(renderEventRow)}</TableBody>
+    </Table>
+  );
+
+
   return (
     <>
       <Header title="Fault Logs" />
@@ -98,45 +117,45 @@ export default function FaultsPage() {
               </Button>
             </div>
           </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Event History</CardTitle>
-              <CardDescription>
-                A log of all faults and planned shutdowns.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Group ID</TableHead>
-                    <TableHead>Feeder(s)</TableHead>
-                    <TableHead className="hidden md:table-cell">Event Type</TableHead>
-                    <TableHead className="hidden md:table-cell">Timestamp</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TabsContent value="all" className="contents">
-                    {mockEvents.map(renderEventRow)}
-                  </TabsContent>
-                  <TabsContent value="active" className="contents">
-                    {mockEvents
-                      .filter(e => e.status === 'Active')
-                      .map(renderEventRow)}
-                  </TabsContent>
-                  <TabsContent value="restored" className="contents">
-                    {mockEvents
-                      .filter(e => e.status === 'Restored')
-                      .map(renderEventRow)}
-                  </TabsContent>
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <TabsContent value="all">
+            <Card>
+              <CardHeader>
+                <CardTitle>Event History</CardTitle>
+                <CardDescription>
+                  A log of all faults and planned shutdowns.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {renderTable(mockEvents)}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="active">
+             <Card>
+              <CardHeader>
+                <CardTitle>Active Events</CardTitle>
+                <CardDescription>
+                  A log of all active faults and planned shutdowns.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {renderTable(mockEvents.filter(e => e.status === 'Active'))}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="restored">
+             <Card>
+              <CardHeader>
+                <CardTitle>Restored Events</CardTitle>
+                <CardDescription>
+                  A log of all restored faults and planned shutdowns.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {renderTable(mockEvents.filter(e => e.status === 'Restored'))}
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
       </main>
     </>
