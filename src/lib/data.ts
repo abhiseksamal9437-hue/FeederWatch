@@ -1,0 +1,80 @@
+import type { Feeder, EventLog, User } from './types';
+
+export const mockUser: User = {
+  name: 'Field Engineer',
+  email: 'engineer@feeder.watch',
+  avatar: '/avatar.png',
+};
+
+export const mockFeeders: Feeder[] = [
+  { id: 'f_132_01', name: 'Alpha Feeder', voltage: '132kV' },
+  { id: 'f_132_02', name: 'Bravo Feeder', voltage: '132kV' },
+  { id: 'f_132_03', name: 'Charlie Feeder', voltage: '132kV' },
+  { id: 'f_33_01', name: 'Delta Feeder', voltage: '33kV' },
+  { id: 'f_33_02', name: 'Echo Feeder', voltage: '33kV' },
+  { id: 'f_33_03', name: 'Foxtrot Feeder', voltage: '33kV' },
+  { id: 'f_33_04', name: 'Golf Feeder', voltage: '33kV' },
+];
+
+export const mockEvents: EventLog[] = [
+  {
+    id: 'evt_001',
+    eventGroupId: 'grp_001',
+    feederIds: ['f_132_01'],
+    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    status: 'Active',
+    type: 'Fault',
+    faultType: 'Over-Current',
+    affectedPhases: ['A'],
+    currentIa: 550.5,
+    currentIb: 12.1,
+    currentIc: 11.9,
+    remarks: 'Suspected insulator flashover due to heavy rain.',
+  },
+  {
+    id: 'evt_002',
+    eventGroupId: 'grp_002',
+    feederIds: ['f_33_02', 'f_33_03'],
+    timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    status: 'Active',
+    type: 'Fault',
+    faultType: 'Earth-Fault',
+    affectedPhases: ['B', 'C'],
+    currentIa: 15.2,
+    currentIb: 320.8,
+    currentIc: 315.4,
+    remarks: 'Tree branch fell on lines near substation.',
+  },
+  {
+    id: 'evt_003',
+    eventGroupId: 'grp_003',
+    feederIds: ['f_132_03'],
+    timestamp: new Date(Date.now() - 28 * 60 * 60 * 1000).toISOString(),
+    status: 'Restored',
+    type: 'Planned Shutdown',
+    shutdownType: 'Hand Tripped',
+  },
+  {
+    id: 'evt_004',
+    eventGroupId: 'grp_004',
+    feederIds: ['f_33_01'],
+    timestamp: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
+    status: 'Restored',
+    type: 'Fault',
+    faultType: 'Under-Voltage',
+    affectedPhases: ['A', 'B', 'C'],
+    currentIa: 5.1,
+    currentIb: 5.2,
+    currentIc: 4.9,
+    remarks: 'Issue at generation source, resolved.',
+  },
+  {
+    id: 'evt_005',
+    eventGroupId: 'grp_005',
+    feederIds: ['f_132_02'],
+    timestamp: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
+    status: 'Restored',
+    type: 'Planned Shutdown',
+    shutdownType: 'L/C',
+  },
+];

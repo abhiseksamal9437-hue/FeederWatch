@@ -1,0 +1,144 @@
+import { Header } from '@/components/header';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { mockEvents, mockFeeders } from '@/lib/data';
+import type { EventLog } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { File, ListFilter } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+export default function FaultsPage() {
+  const getFeederName = (id: string) => mockFeeders.find(f => f.id === id)?.name || 'Unknown Feeder';
+
+  const renderEventRow = (event: EventLog) => (
+    <TableRow key={event.id}>
+      <TableCell className="font-medium">{event.eventGroupId}</TableCell>
+      <TableCell>
+        <div className="font-medium">{getFeederName(event.feederIds[0])}</div>
+        {event.feederIds.length > 1 && (
+          <div className="text-sm text-muted-foreground">
+            + {event.feederIds.length - 1} more
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="hidden md:table-cell">{event.type}</TableCell>
+      <TableCell className="hidden md:table-cell">
+        {new Date(event.timestamp).toLocaleString()}
+      </TableCell>
+      <TableCell>
+        <Badge variant={event.status === 'Active' ? 'destructive' : 'secondary'}>
+          {event.status}
+        </Badge>
+      </TableCell>
+      <TableCell className="text-right">
+        {event.status === 'Active' && (
+          <Button size="sm" variant="outline">
+            Mark Restored
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+
+  return (
+    <>
+      <Header title="Fault Logs" />
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        <Tabs defaultValue="all">
+          <div className="flex items-center">
+            <TabsList>
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="active">Active</TabsTrigger>
+              <TabsTrigger value="restored">Restored</TabsTrigger>
+            </TabsList>
+            <div className="ml-auto flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-8 gap-1">
+                    <ListFilter className="h-3.5 w-3.5" />
+                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                      Filter
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuCheckboxItem checked>Fault</DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem>Planned Shutdown</DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button size="sm" variant="outline" className="h-8 gap-1">
+                <File className="h-3.5 w-3.5" />
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                  Export
+                </span>
+              </Button>
+            </div>
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Event History</CardTitle>
+              <CardDescription>
+                A log of all faults and planned shutdowns.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Group ID</TableHead>
+                    <TableHead>Feeder(s)</TableHead>
+                    <TableHead className="hidden md:table-cell">Event Type</TableHead>
+                    <TableHead className="hidden md:table-cell">Timestamp</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TabsContent value="all" className="contents">
+                    {mockEvents.map(renderEventRow)}
+                  </TabsContent>
+                  <TabsContent value="active" className="contents">
+                    {mockEvents
+                      .filter(e => e.status === 'Active')
+                      .map(renderEventRow)}
+                  </TabsContent>
+                  <TabsContent value="restored" className="contents">
+                    {mockEvents
+                      .filter(e => e.status === 'Restored')
+                      .map(renderEventRow)}
+                  </TabsContent>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </Tabs>
+      </main>
+    </>
+  );
+}
