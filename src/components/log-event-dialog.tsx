@@ -12,14 +12,6 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from './ui/accordion';
-import { mockFeeders } from '@/lib/data';
-import { Checkbox } from './ui/checkbox';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Input } from './ui/input';
@@ -32,81 +24,92 @@ import {
   SelectValue,
 } from './ui/select';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
+import { Checkbox } from './ui/checkbox';
 
 type Step = 'feeder' | 'type' | 'faultDetails' | 'shutdownDetails';
 type EventType = 'Fault' | 'Planned Shutdown';
+type Voltage = '33kV' | '132kV';
+
+const feeders33kV = [
+  'Medical',
+  'Adhanga',
+  'SunduriMuhin',
+  'Megalift',
+  'Bari',
+  'Mangalpur',
+  'Jajpur Town',
+  'Binjharpur',
+  '33kv side TRF-3',
+  '33kv side TRF-2',
+  '33 kv Side TRF-1',
+];
+
+const feeders132kV = [
+  'Jajpur Road',
+  'Bhadrak',
+  '132kV TRF-1',
+  '132kV TRF-2',
+  '132kV TRF-3',
+];
 
 export function LogEventDialog({ children }: { children: ReactNode }) {
   const [step, setStep] = useState<Step>('feeder');
-  const [selectedFeeders, setSelectedFeeders] = useState<string[]>([]);
+  const [selectedFeeder, setSelectedFeeder] = useState<string | null>(null);
+  const [selectedVoltage, setSelectedVoltage] = useState<Voltage | null>(null);
   const [eventType, setEventType] = useState<EventType | null>(null);
 
-  const feeders132kV = mockFeeders.filter((f) => f.voltage === '132kV');
-  const feeders33kV = mockFeeders.filter((f) => f.voltage === '33kV');
 
-  const handleFeederToggle = (feederId: string) => {
-    setSelectedFeeders((prev) =>
-      prev.includes(feederId)
-        ? prev.filter((id) => id !== feederId)
-        : [...prev, feederId]
-    );
+  const handleFeederClick = (feederName: string) => {
+    setSelectedFeeder(feederName);
+    setStep('type');
   };
 
   const reset = () => {
     setStep('feeder');
-    setSelectedFeeders([]);
+    setSelectedFeeder(null);
+    setSelectedVoltage(null);
     setEventType(null);
-  }
+  };
 
   const renderFeederSelection = () => (
     <>
       <DialogHeader>
-        <DialogTitle>Step 1: Select Feeders</DialogTitle>
+        <DialogTitle>Step 1: Select Feeder</DialogTitle>
         <DialogDescription>
-          Choose one or more feeders involved in the event.
+          Choose the voltage level, then the feeder involved in the event.
         </DialogDescription>
       </DialogHeader>
-      <div className="py-4">
-        <Accordion type="multiple" defaultValue={['132kv', '33kv']}>
-          <AccordionItem value="132kv">
-            <AccordionTrigger>132kV Feeders</AccordionTrigger>
-            <AccordionContent className="grid grid-cols-2 gap-2">
-              {feeders132kV.map((feeder) => (
-                <div key={feeder.id} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={feeder.id}
-                    onCheckedChange={() => handleFeederToggle(feeder.id)}
-                    checked={selectedFeeders.includes(feeder.id)}
-                  />
-                  <Label htmlFor={feeder.id}>{feeder.name}</Label>
-                </div>
-              ))}
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="33kv">
-            <AccordionTrigger>33kV Feeders</AccordionTrigger>
-            <AccordionContent className="grid grid-cols-2 gap-2">
-              {feeders33kV.map((feeder) => (
-                <div key={feeder.id} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={feeder.id}
-                    onCheckedChange={() => handleFeederToggle(feeder.id)}
-                    checked={selectedFeeders.includes(feeder.id)}
-                  />
-                  <Label htmlFor={feeder.id}>{feeder.name}</Label>
-                </div>
-              ))}
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+      <div className="py-4 space-y-4">
+        {!selectedVoltage ? (
+           <div className="flex justify-center gap-4">
+           <Button onClick={() => setSelectedVoltage('33kV')} className="w-32">33kV</Button>
+           <Button onClick={() => setSelectedVoltage('132kV')} className="w-32">132kV</Button>
+         </div>
+        ) : (
+          <div>
+             <h3 className="mb-4 text-center font-semibold">{selectedVoltage} Feeders</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {(selectedVoltage === '33kV' ? feeders33kV : feeders132kV).map(
+                (feeder) => (
+                  <Button
+                    key={feeder}
+                    variant="outline"
+                    onClick={() => handleFeederClick(feeder)}
+                  >
+                    {feeder}
+                  </Button>
+                )
+              )}
+            </div>
+          </div>
+        )}
       </div>
       <DialogFooter>
-        <Button
-          onClick={() => setStep('type')}
-          disabled={selectedFeeders.length === 0}
-        >
-          Next <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
+        {selectedVoltage && (
+            <Button variant="outline" onClick={() => setSelectedVoltage(null)}>
+                 <ArrowLeft className="mr-2 h-4 w-4" /> Back to Voltage Selection
+            </Button>
+        )}
       </DialogFooter>
     </>
   );
@@ -116,7 +119,8 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
       <DialogHeader>
         <DialogTitle>Step 2: Select Event Type</DialogTitle>
         <DialogDescription>
-          Is this a fault or a planned shutdown?
+          Is this a fault or a planned shutdown for{' '}
+          <span className="font-semibold">{selectedFeeder}</span>?
         </DialogDescription>
       </DialogHeader>
       <div className="py-4">
@@ -132,7 +136,10 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
         </RadioGroup>
       </div>
       <DialogFooter className="justify-between">
-        <Button variant="outline" onClick={() => setStep('feeder')}>
+        <Button variant="outline" onClick={() => {
+            setStep('feeder');
+            setEventType(null);
+        }}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back
         </Button>
         <Button
@@ -260,7 +267,7 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
   return (
     <Dialog onOpenChange={(open) => !open && reset()}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         {step === 'feeder' && renderFeederSelection()}
         {step === 'type' && renderEventTypeSelection()}
         {step === 'faultDetails' && renderFaultDetails()}
