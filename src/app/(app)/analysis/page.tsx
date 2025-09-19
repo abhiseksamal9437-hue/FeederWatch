@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react-dom';
 import { Header } from '@/components/header';
 import {
   Card,
@@ -50,7 +50,7 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
 function AnomalyDetectionForm() {
   const { toast } = useToast();
   const initialState = { success: false };
-  const [state, dispatch] = useFormState(getPrediction, initialState);
+  const [state, dispatch] = useActionState(getPrediction, initialState);
 
   useEffect(() => {
     if (state?.error) {
@@ -156,7 +156,7 @@ function AnomalyDetectionForm() {
 function RootCauseAnalysisForm() {
   const { toast } = useToast();
   const initialState = { success: false };
-  const [state, dispatch] = useFormState(getAnalysis, initialState);
+  const [state, dispatch] = useActionState(getAnalysis, initialState);
 
     useEffect(() => {
     if (state?.error) {
