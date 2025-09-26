@@ -4,27 +4,27 @@ export const dutyStaff: DutyStaff[] = [
   // Operators
   {
     id: 'op_01',
-    name: 'S.R. BEHERA',
+    name: 'D. MALIK',
     category: 'Operator',
-    pattern: ['A', 'G', 'B', 'G', 'C', 'G', 'Off'],
+    pattern: ['A', 'Off', 'G', 'C', 'G', 'B', 'G'],
   },
   {
     id: 'op_02',
-    name: 'M. SAHOO',
+    name: 'S. BARDHAN',
     category: 'Operator',
-    pattern: ['B', 'G', 'C', 'G', 'Off', 'A', 'G'],
+    pattern: ['C', 'B', 'B', 'A', 'A', 'Off', 'C'],
   },
   {
     id: 'op_03',
-    name: 'A.K. SAHOO',
+    name: 'P.K. DAS',
     category: 'Operator',
-    pattern: ['C', 'G', 'Off', 'A', 'G', 'B', 'G'],
+    pattern: ['Off', 'C', 'C', 'B', 'B', 'A', 'A'],
   },
   {
     id: 'op_04',
-    name: 'G.C. MOHANTY',
+    name: 'H. PATRA',
     category: 'Operator',
-    pattern: ['Off', 'A', 'G', 'B', 'G', 'C', 'G'],
+    pattern: ['B', 'A', 'A', 'Off', 'C', 'C', 'B'],
   },
 
   // Guards
@@ -48,8 +48,8 @@ export const dutyStaff: DutyStaff[] = [
   },
   {
     id: 'guard_04',
-    name: 'P.K. BEHERA',
+    name: 'P.K. NAYAK',
     category: 'Guard',
-    pattern: ['C', 'C', 'B', 'B', 'A', 'A', 'O'],
+    pattern: ['C', 'C', 'B', 'C', 'A', 'O', 'C'],
   },
 ];
