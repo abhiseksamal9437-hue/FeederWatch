@@ -13,6 +13,9 @@ import {
   startOfMonth,
   subMonths,
   differenceInDays,
+  addDays,
+  subDays,
+  isSameDay,
 } from 'date-fns';
 import {
   ChevronLeft,
@@ -275,18 +278,46 @@ function FullChartView({
 }
 
 export default function DutyChartPage() {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
   const [category, setCategory] = useState<'Operator' | 'Guard'>('Operator');
   const [view, setView] = useState<'today' | 'full'>('today');
 
-  const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
-  const handleNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
+  const handlePrev = () => {
+    if (view === 'today') {
+      setCurrentDate(prev => subDays(prev, 1));
+    } else {
+      setCurrentMonth(prev => subMonths(prev, 1));
+    }
+  };
+
+  const handleNext = () => {
+    if (view === 'today') {
+      setCurrentDate(prev => addDays(prev, 1));
+    } else {
+      setCurrentMonth(prev => addMonths(prev, 1));
+    }
+  };
+
+  const handleToday = () => {
+    const today = new Date();
+    setCurrentDate(today);
+    setCurrentMonth(startOfMonth(today));
+  };
+  
+  const handleViewChange = (newView: 'today' | 'full') => {
+    if (newView === 'today') {
+        setCurrentDate(new Date());
+    }
+    setCurrentMonth(startOfMonth(currentDate));
+    setView(newView);
+  }
 
   const filteredStaff = dutyStaff.filter((s) => s.category === category);
   
   // Data for views
   const monthlyDuties = generateDutyForMonth(filteredStaff, currentMonth);
-  const todaysDuties = generateDutyForDate(filteredStaff, new Date());
+  const todaysDuties = generateDutyForDate(filteredStaff, currentDate);
   const daysOfMonth = eachDayOfInterval({
     start: startOfMonth(currentMonth),
     end: endOfMonth(currentMonth),
@@ -299,10 +330,14 @@ export default function DutyChartPage() {
         <Card>
           <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <CardTitle>{format(currentMonth, 'MMMM yyyy')}</CardTitle>
+              <CardTitle>
+                {view === 'today'
+                  ? format(currentDate, 'PPP')
+                  : format(currentMonth, 'MMMM yyyy')}
+              </CardTitle>
               <CardDescription>
                 {view === 'today'
-                  ? `Showing staff on duty for ${format(new Date(), 'PPP')}`
+                  ? `Showing staff on duty for ${format(currentDate, 'PPP')}`
                   : 'Full monthly duty roster'}
               </CardDescription>
             </div>
@@ -321,7 +356,7 @@ export default function DutyChartPage() {
               </Select>
                <Button
                 variant="outline"
-                onClick={() => setView(view === 'today' ? 'full' : 'today')}
+                onClick={() => handleViewChange(view === 'today' ? 'full' : 'today')}
               >
                 {view === 'today' ? (
                   <Calendar className="mr-2 h-4 w-4" />
@@ -331,16 +366,17 @@ export default function DutyChartPage() {
                 {view === 'today' ? 'View Full Chart' : "View Today's Duty"}
               </Button>
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="icon" onClick={handlePrevMonth}>
+                <Button variant="outline" size="icon" onClick={handlePrev}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setCurrentMonth(new Date())}
+                  onClick={handleToday}
+                  disabled={view === 'today' && isToday(currentDate)}
                 >
                   Today
                 </Button>
-                <Button variant="outline" size="icon" onClick={handleNextMonth}>
+                <Button variant="outline" size="icon" onClick={handleNext}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
