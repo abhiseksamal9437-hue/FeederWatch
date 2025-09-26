@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -11,7 +12,14 @@ import {
   startOfMonth,
   subMonths,
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, User, Shield } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  User,
+  Shield,
+  Calendar,
+  Eye,
+} from 'lucide-react';
 import { Header } from '@/components/header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,6 +47,35 @@ const initialPatternIndices: { [staffId: string]: number } = {};
 dutyStaff.forEach((staff, index) => {
   initialPatternIndices[staff.id] = index * 2;
 });
+
+function generateDutyForDate(
+  staffList: DutyStaff[],
+  date: Date
+): Map<string, DutyCode> {
+  const duties = new Map<string, DutyCode>();
+  const monthStart = startOfMonth(date);
+
+  staffList.forEach((staff) => {
+    let patternIndex =
+      (initialPatternIndices[staff.id] || 0) +
+      (monthStart.getFullYear() * 12 + monthStart.getMonth());
+
+    const daysInMonth = eachDayOfInterval({
+      start: monthStart,
+      end: date,
+    });
+    
+    daysInMonth.forEach((day) => {
+        if(getDate(day) === getDate(date)) {
+            duties.set(staff.id, staff.pattern[patternIndex % staff.pattern.length]);
+        }
+        patternIndex++;
+    });
+
+  });
+  return duties;
+}
+
 
 function generateDutyForMonth(
   staffList: DutyStaff[],
@@ -84,16 +121,151 @@ function getDutyColor(duty: DutyCode) {
   }
 }
 
+function TodaysDutyView({
+  staff,
+  duties,
+}: {
+  staff: DutyStaff[];
+  duties: Map<string, DutyCode>;
+}) {
+    const shifts: { code: DutyCode, label: string}[] = [
+        { code: 'A', label: 'Shift A (Morning)'},
+        { code: 'B', label: 'Shift B (Afternoon)'},
+        { code: 'C', label: 'Shift C (Night)'},
+        { code: 'G', label: 'General Shift'},
+        { code: 'Off', label: 'Rest Day'},
+        { code: 'O', label: 'Rest Day'},
+    ];
+
+    const getStaffOnDuty = (dutyCode: DutyCode) => {
+        const staffOnDuty: DutyStaff[] = [];
+        staff.forEach(s => {
+            const duty = duties.get(s.id);
+            if(duty === dutyCode || (duty === 'O' && dutyCode === 'Off')) {
+                staffOnDuty.push(s);
+            }
+        })
+        return staffOnDuty;
+    }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {shifts.filter(shift => getStaffOnDuty(shift.code).length > 0).map(shift => (
+            <Card key={shift.code}>
+                <CardHeader>
+                    <CardTitle className="text-lg">{shift.label}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-2">
+                        {getStaffOnDuty(shift.code).map(s => (
+                             <div key={s.id} className="flex items-center gap-2 text-sm p-2 rounded-md bg-muted">
+                                {s.category === 'Guard' ? (
+                                    <Shield className="h-4 w-4 text-muted-foreground" />
+                                ) : (
+                                    <User className="h-4 w-4 text-muted-foreground" />
+                                )}
+                                <span className="font-medium">{s.name}</span>
+                            </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        ))}
+    </div>
+  );
+}
+
+function FullChartView({
+  staff,
+  duties,
+  days,
+  month,
+}: {
+  staff: DutyStaff[];
+  duties: Map<string, { [day: number]: DutyCode }>;
+  days: Date[];
+  month: Date;
+}) {
+  return (
+    <div className="w-full overflow-x-auto">
+      <Table className="min-w-full">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="sticky left-0 bg-card z-10 w-[200px]">
+              Staff
+            </TableHead>
+            {days.map((day) => (
+              <TableHead
+                key={day.toString()}
+                className={cn(
+                  'text-center',
+                  isToday(day) && 'bg-primary/20 rounded-t-lg'
+                )}
+              >
+                <div>{format(day, 'E')}</div>
+                <div>{getDate(day)}</div>
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {staff.map((s) => (
+            <TableRow key={s.id}>
+              <TableCell className="sticky left-0 bg-card z-10 font-medium whitespace-nowrap">
+                <div className="flex items-center gap-2">
+                  {s.category === 'Guard' ? (
+                    <Shield className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <User className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  {s.name}
+                </div>
+              </TableCell>
+              {days.map((day) => {
+                const dayOfMonth = getDate(day);
+                const duty = duties.get(s.id)?.[dayOfMonth];
+                return (
+                  <TableCell
+                    key={day.toString()}
+                    className={cn(
+                      'text-center font-semibold p-1',
+                      isToday(day) && 'bg-primary/10'
+                    )}
+                  >
+                    {duty && (
+                      <div
+                        className={cn(
+                          'rounded-md px-2 py-1 text-xs',
+                          getDutyColor(duty)
+                        )}
+                      >
+                        {duty}
+                      </div>
+                    )}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 export default function DutyChartPage() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [category, setCategory] = useState<'Operator' | 'Guard'>('Operator');
+  const [view, setView] = useState<'today' | 'full'>('today');
 
   const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
   const handleNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
 
   const filteredStaff = dutyStaff.filter((s) => s.category === category);
+  
+  // Data for views
   const monthlyDuties = generateDutyForMonth(filteredStaff, currentMonth);
-
+  const todaysDuties = generateDutyForDate(filteredStaff, new Date());
   const daysOfMonth = eachDayOfInterval({
     start: startOfMonth(currentMonth),
     end: endOfMonth(currentMonth),
@@ -104,9 +276,16 @@ export default function DutyChartPage() {
       <Header title="Duty Chart" />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>{format(currentMonth, 'MMMM yyyy')}</CardTitle>
-            <div className="flex items-center gap-4">
+          <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <CardTitle>{format(currentMonth, 'MMMM yyyy')}</CardTitle>
+              <CardDescription>
+                {view === 'today'
+                  ? `Showing staff on duty for ${format(new Date(), 'PPP')}`
+                  : 'Full monthly duty roster'}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
               <Select
                 value={category}
                 onValueChange={(v) => setCategory(v as 'Operator' | 'Guard')}
@@ -119,6 +298,17 @@ export default function DutyChartPage() {
                   <SelectItem value="Guard">Guards</SelectItem>
                 </SelectContent>
               </Select>
+               <Button
+                variant="outline"
+                onClick={() => setView(view === 'today' ? 'full' : 'today')}
+              >
+                {view === 'today' ? (
+                  <Calendar className="mr-2 h-4 w-4" />
+                ) : (
+                  <Eye className="mr-2 h-4 w-4" />
+                )}
+                {view === 'today' ? 'View Full Chart' : "View Today's Duty"}
+              </Button>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="icon" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
@@ -136,72 +326,21 @@ export default function DutyChartPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="w-full overflow-x-auto">
-              <Table className="min-w-full">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="sticky left-0 bg-card z-10 w-[200px]">
-                      Staff
-                    </TableHead>
-                    {daysOfMonth.map((day) => (
-                      <TableHead
-                        key={day.toString()}
-                        className={cn(
-                          'text-center',
-                          isToday(day) && 'bg-primary/20 rounded-t-lg'
-                        )}
-                      >
-                        <div>{format(day, 'E')}</div>
-                        <div>{getDate(day)}</div>
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredStaff.map((staff) => (
-                    <TableRow key={staff.id}>
-                      <TableCell className="sticky left-0 bg-card z-10 font-medium whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          {staff.category === 'Guard' ? (
-                            <Shield className="h-4 w-4 text-muted-foreground" />
-                          ) : (
-                            <User className="h-4 w-4 text-muted-foreground" />
-                          )}
-                          {staff.name}
-                        </div>
-                      </TableCell>
-                      {daysOfMonth.map((day) => {
-                        const dayOfMonth = getDate(day);
-                        const duty = monthlyDuties.get(staff.id)?.[dayOfMonth];
-                        return (
-                          <TableCell
-                            key={day.toString()}
-                            className={cn(
-                              'text-center font-semibold p-1',
-                              isToday(day) && 'bg-primary/10'
-                            )}
-                          >
-                            {duty && (
-                              <div
-                                className={cn(
-                                  'rounded-md px-2 py-1',
-                                  getDutyColor(duty)
-                                )}
-                              >
-                                {duty}
-                              </div>
-                            )}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            {view === 'today' ? (
+              <TodaysDutyView staff={filteredStaff} duties={todaysDuties} />
+            ) : (
+              <FullChartView
+                staff={filteredStaff}
+                duties={monthlyDuties}
+                days={daysOfMonth}
+                month={currentMonth}
+              />
+            )}
           </CardContent>
         </Card>
       </main>
     </>
   );
 }
+
+    
