@@ -7,13 +7,22 @@ export const mockUser: User = {
 };
 
 export const mockFeeders: Feeder[] = [
-  { id: 'f_132_01', name: 'Alpha Feeder', voltage: '132kV' },
-  { id: 'f_132_02', name: 'Bravo Feeder', voltage: '132kV' },
-  { id: 'f_132_03', name: 'Charlie Feeder', voltage: '132kV' },
-  { id: 'f_33_01', name: 'Delta Feeder', voltage: '33kV' },
-  { id: 'f_33_02', name: 'Echo Feeder', voltage: '33kV' },
-  { id: 'f_33_03', name: 'Foxtrot Feeder', voltage: '33kV' },
-  { id: 'f_33_04', name: 'Golf Feeder', voltage: '33kV' },
+  { id: 'f_132_01', name: 'Jajpur Road', voltage: '132kV' },
+  { id: 'f_132_02', name: 'Bhadrak', voltage: '132kV' },
+  { id: 'f_132_03', name: '132kV TRF-1', voltage: '132kV' },
+  { id: 'f_132_04', name: '132kV TRF-2', voltage: '132kV' },
+  { id: 'f_132_05', name: '132kV TRF-3', voltage: '132kV' },
+  { id: 'f_33_01', name: 'Medical', voltage: '33kV' },
+  { id: 'f_33_02', name: 'Adhanga', voltage: '33kV' },
+  { id: 'f_33_03', name: 'SunduriMuhin', voltage: '33kV' },
+  { id: 'f_33_04', name: 'Megalift', voltage: '33kV' },
+  { id: 'f_33_05', name: 'Bari', voltage: '33kV' },
+  { id: 'f_33_06', name: 'Mangalpur', voltage: '33kV' },
+  { id: 'f_33_07', name: 'Jajpur Town', voltage: '33kV' },
+  { id: 'f_33_08', name: 'Binjharpur', voltage: '33kV' },
+  { id: 'f_33_09', name: '33kv side TRF-3', voltage: '33kV' },
+  { id: 'f_33_10', name: '33kv side TRF-2', voltage: '33kV' },
+  { id: 'f_33_11', name: '33 kv Side TRF-1', voltage: '33kV' },
 ];
 
 export const mockEvents: EventLog[] = [

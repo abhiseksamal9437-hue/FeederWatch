@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, useContext } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -25,51 +25,102 @@ import {
 } from './ui/select';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Checkbox } from './ui/checkbox';
+import { EventContext } from '@/context/event-context';
+import type { FaultEvent, ShutdownEvent } from '@/lib/types';
+import { mockFeeders } from '@/lib/data';
 
 type Step = 'feeder' | 'type' | 'faultDetails' | 'shutdownDetails';
 type EventType = 'Fault' | 'Planned Shutdown';
 type Voltage = '33kV' | '132kV';
 
-const feeders33kV = [
-  'Medical',
-  'Adhanga',
-  'SunduriMuhin',
-  'Megalift',
-  'Bari',
-  'Mangalpur',
-  'Jajpur Town',
-  'Binjharpur',
-  '33kv side TRF-3',
-  '33kv side TRF-2',
-  '33 kv Side TRF-1',
-];
+const feeders33kV = mockFeeders.filter(f => f.voltage === '33kV');
+const feeders132kV = mockFeeders.filter(f => f.voltage === '132kV');
 
-const feeders132kV = [
-  'Jajpur Road',
-  'Bhadrak',
-  '132kV TRF-1',
-  '132kV TRF-2',
-  '132kV TRF-3',
-];
 
 export function LogEventDialog({ children }: { children: ReactNode }) {
+  const { addEvent } = useContext(EventContext);
+  const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('feeder');
-  const [selectedFeeder, setSelectedFeeder] = useState<string | null>(null);
+  const [selectedFeederId, setSelectedFeederId] = useState<string | null>(null);
   const [selectedVoltage, setSelectedVoltage] = useState<Voltage | null>(null);
   const [eventType, setEventType] = useState<EventType | null>(null);
 
+  // Form state
+  const [faultType, setFaultType] = useState<FaultEvent['faultType'] | ''>('');
+  const [phases, setPhases] = useState<FaultEvent['affectedPhases']>([]);
+  const [currents, setCurrents] = useState({ ia: '', ib: '', ic: '' });
+  const [remarks, setRemarks] = useState('');
+  const [shutdownType, setShutdownType] = useState<ShutdownEvent['shutdownType'] | ''>('');
 
-  const handleFeederClick = (feederName: string) => {
-    setSelectedFeeder(feederName);
+
+  const getFeederName = (id: string | null) => {
+    if (!id) return '';
+    return mockFeeders.find(f => f.id === id)?.name || 'Unknown';
+  }
+
+  const handleFeederClick = (feederId: string) => {
+    setSelectedFeederId(feederId);
     setStep('type');
+  };
+
+  const handlePhaseChange = (phase: 'A' | 'B' | 'C', checked: boolean) => {
+    setPhases(prev => {
+      if (checked) {
+        return [...prev, phase];
+      } else {
+        return prev.filter(p => p !== phase);
+      }
+    });
   };
 
   const reset = () => {
     setStep('feeder');
-    setSelectedFeeder(null);
+    setSelectedFeederId(null);
     setSelectedVoltage(null);
     setEventType(null);
+    setFaultType('');
+    setPhases([]);
+    setCurrents({ ia: '', ib: '', ic: '' });
+    setRemarks('');
+    setShutdownType('');
   };
+
+  const handleSubmitFault = () => {
+    if (!selectedFeederId || !faultType) return;
+    const newEvent: FaultEvent = {
+      id: `evt_${Date.now()}`,
+      eventGroupId: `grp_${Date.now()}`,
+      feederIds: [selectedFeederId],
+      timestamp: new Date().toISOString(),
+      status: 'Active',
+      type: 'Fault',
+      faultType: faultType,
+      affectedPhases: phases,
+      currentIa: parseFloat(currents.ia) || 0,
+      currentIb: parseFloat(currents.ib) || 0,
+      currentIc: parseFloat(currents.ic) || 0,
+      remarks: remarks,
+    };
+    addEvent(newEvent);
+    reset();
+    setOpen(false);
+  }
+
+  const handleSubmitShutdown = () => {
+    if (!selectedFeederId || !shutdownType) return;
+    const newEvent: ShutdownEvent = {
+        id: `evt_${Date.now()}`,
+        eventGroupId: `grp_${Date.now()}`,
+        feederIds: [selectedFeederId],
+        timestamp: new Date().toISOString(),
+        status: 'Active',
+        type: 'Planned Shutdown',
+        shutdownType: shutdownType
+    };
+    addEvent(newEvent);
+    reset();
+    setOpen(false);
+  }
 
   const renderFeederSelection = () => (
     <>
@@ -92,11 +143,11 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
               {(selectedVoltage === '33kV' ? feeders33kV : feeders132kV).map(
                 (feeder) => (
                   <Button
-                    key={feeder}
+                    key={feeder.id}
                     variant="outline"
-                    onClick={() => handleFeederClick(feeder)}
+                    onClick={() => handleFeederClick(feeder.id)}
                   >
-                    {feeder}
+                    {feeder.name}
                   </Button>
                 )
               )}
@@ -120,7 +171,7 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
         <DialogTitle>Step 2: Select Event Type</DialogTitle>
         <DialogDescription>
           Is this a fault or a planned shutdown for{' '}
-          <span className="font-semibold">{selectedFeeder}</span>?
+          <span className="font-semibold">{getFeederName(selectedFeederId)}</span>?
         </DialogDescription>
       </DialogHeader>
       <div className="py-4">
@@ -165,15 +216,15 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
           <Label htmlFor="fault-type" className="text-right">
             Fault Type
           </Label>
-          <Select>
+          <Select onValueChange={(v) => setFaultType(v as FaultEvent['faultType'])} value={faultType}>
             <SelectTrigger className="col-span-3">
               <SelectValue placeholder="Select fault type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="oc">Over-Current</SelectItem>
-              <SelectItem value="ef">Earth-Fault</SelectItem>
-              <SelectItem value="ov">Over-Voltage</SelectItem>
-              <SelectItem value="uv">Under-Voltage</SelectItem>
+              <SelectItem value="Over-Current">Over-Current</SelectItem>
+              <SelectItem value="Earth-Fault">Earth-Fault</SelectItem>
+              <SelectItem value="Over-Voltage">Over-Voltage</SelectItem>
+              <SelectItem value="Under-Voltage">Under-Voltage</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -181,15 +232,15 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
           <Label className="text-right">Phase(s)</Label>
           <div className="col-span-3 flex gap-4">
             <div className="flex items-center space-x-2">
-              <Checkbox id="phase-a" />
+              <Checkbox id="phase-a" onCheckedChange={(c) => handlePhaseChange('A', !!c)} />
               <Label htmlFor="phase-a">A</Label>
             </div>
             <div className="flex items-center space-x-2">
-              <Checkbox id="phase-b" />
+              <Checkbox id="phase-b" onCheckedChange={(c) => handlePhaseChange('B', !!c)}/>
               <Label htmlFor="phase-b">B</Label>
             </div>
             <div className="flex items-center space-x-2">
-              <Checkbox id="phase-c" />
+              <Checkbox id="phase-c" onCheckedChange={(c) => handlePhaseChange('C', !!c)}/>
               <Label htmlFor="phase-c">C</Label>
             </div>
           </div>
@@ -198,25 +249,25 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
           <Label htmlFor="current-ia" className="text-right">
             Ia (Amps)
           </Label>
-          <Input id="current-ia" type="number" className="col-span-3" />
+          <Input id="current-ia" type="number" className="col-span-3" value={currents.ia} onChange={e => setCurrents(p => ({...p, ia: e.target.value}))}/>
         </div>
         <div className="grid grid-cols-4 items-center gap-4">
           <Label htmlFor="current-ib" className="text-right">
             Ib (Amps)
           </Label>
-          <Input id="current-ib" type="number" className="col-span-3" />
+          <Input id="current-ib" type="number" className="col-span-3" value={currents.ib} onChange={e => setCurrents(p => ({...p, ib: e.target.value}))}/>
         </div>
         <div className="grid grid-cols-4 items-center gap-4">
           <Label htmlFor="current-ic" className="text-right">
             Ic (Amps)
           </Label>
-          <Input id="current-ic" type="number" className="col-span-3" />
+          <Input id="current-ic" type="number" className="col-span-3" value={currents.ic} onChange={e => setCurrents(p => ({...p, ic: e.target.value}))}/>
         </div>
         <div className="grid grid-cols-4 items-center gap-4">
           <Label htmlFor="remarks" className="text-right">
             Remarks
           </Label>
-          <Textarea id="remarks" className="col-span-3" />
+          <Textarea id="remarks" className="col-span-3" value={remarks} onChange={e => setRemarks(e.target.value)} />
         </div>
         <div className="grid grid-cols-4 items-center gap-4">
           <Label htmlFor="attachments" className="text-right">
@@ -229,9 +280,7 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
         <Button variant="outline" onClick={() => setStep('type')}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back
         </Button>
-        <DialogClose asChild>
-          <Button onClick={reset}>Submit Fault Log</Button>
-        </DialogClose>
+        <Button onClick={handleSubmitFault}>Submit Fault Log</Button>
       </DialogFooter>
     </>
   );
@@ -242,13 +291,13 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
         <DialogTitle>Step 3: Log Shutdown Details</DialogTitle>
       </DialogHeader>
       <div className="py-4">
-        <RadioGroup>
+        <RadioGroup onValueChange={(v) => setShutdownType(v as ShutdownEvent['shutdownType'])} value={shutdownType}>
           <div className="flex items-center space-x-2">
-            <RadioGroupItem value="hand-tripped" id="hand-tripped" />
+            <RadioGroupItem value="Hand Tripped" id="hand-tripped" />
             <Label htmlFor="hand-tripped">Hand Tripped</Label>
           </div>
           <div className="flex items-center space-x-2">
-            <RadioGroupItem value="lc" id="lc" />
+            <RadioGroupItem value="L/C" id="lc" />
             <Label htmlFor="lc">L/C (Line Clear)</Label>
           </div>
         </RadioGroup>
@@ -257,15 +306,13 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
         <Button variant="outline" onClick={() => setStep('type')}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back
         </Button>
-        <DialogClose asChild>
-          <Button onClick={reset}>Submit Shutdown Log</Button>
-        </DialogClose>
+        <Button onClick={handleSubmitShutdown}>Submit Shutdown Log</Button>
       </DialogFooter>
     </>
   );
 
   return (
-    <Dialog onOpenChange={(open) => !open && reset()}>
+    <Dialog open={open} onOpenChange={(open) => { setOpen(open); if (!open) reset(); }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {step === 'feeder' && renderFeederSelection()}

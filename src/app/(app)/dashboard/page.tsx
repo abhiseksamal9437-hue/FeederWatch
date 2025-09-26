@@ -25,7 +25,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/header';
-import { mockEvents, mockFeeders } from '@/lib/data';
+import { mockFeeders } from '@/lib/data';
 import type { EventLog } from '@/lib/types';
 import {
   ChartContainer,
@@ -33,6 +33,8 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
+import { useContext } from 'react';
+import { EventContext } from '@/context/event-context';
 
 const chartData = [
   { date: "2024-05-01", events: 2 },
@@ -52,8 +54,9 @@ const chartConfig = {
 }
 
 export default function DashboardPage() {
-  const activeFaults = mockEvents.filter((e) => e.status === 'Active').length;
-  const totalEvents = mockEvents.length;
+  const { events } = useContext(EventContext);
+  const activeFaults = events.filter((e) => e.status === 'Active').length;
+  const totalEvents = events.length;
   const restoredEvents = totalEvents - activeFaults;
 
   const getFeederName = (id: string) => mockFeeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
@@ -154,7 +157,7 @@ export default function DashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mockEvents.slice(0, 5).map((event) => (
+                  {events.slice(0, 5).map((event) => (
                     <TableRow key={event.id}>
                       <TableCell>
                         <div className="font-medium">{getFeederName(event.feederIds[0])}</div>

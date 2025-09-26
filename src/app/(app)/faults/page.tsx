@@ -1,3 +1,5 @@
+'use client';
+
 import { Header } from '@/components/header';
 import {
   Card,
@@ -15,7 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { mockEvents, mockFeeders } from '@/lib/data';
+import { mockFeeders } from '@/lib/data';
 import type { EventLog } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,8 +30,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { File, ListFilter } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useContext } from 'react';
+import { EventContext } from '@/context/event-context';
 
 export default function FaultsPage() {
+  const { events, updateEventStatus } = useContext(EventContext);
   const getFeederName = (id: string) => mockFeeders.find(f => f.id === id)?.name || 'Unknown Feeder';
 
   const renderEventRow = (event: EventLog) => (
@@ -54,7 +59,7 @@ export default function FaultsPage() {
       </TableCell>
       <TableCell className="text-right">
         {event.status === 'Active' && (
-          <Button size="sm" variant="outline">
+          <Button size="sm" variant="outline" onClick={() => updateEventStatus(event.id, 'Restored')}>
             Mark Restored
           </Button>
         )}
@@ -62,7 +67,7 @@ export default function FaultsPage() {
     </TableRow>
   );
 
-  const renderTable = (events: EventLog[]) => (
+  const renderTable = (filteredEvents: EventLog[]) => (
     <Table>
       <TableHeader>
         <TableRow>
@@ -76,7 +81,7 @@ export default function FaultsPage() {
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>{events.map(renderEventRow)}</TableBody>
+      <TableBody>{filteredEvents.map(renderEventRow)}</TableBody>
     </Table>
   );
 
@@ -126,7 +131,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {renderTable(mockEvents)}
+                {renderTable(events)}
               </CardContent>
             </Card>
           </TabsContent>
@@ -139,7 +144,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {renderTable(mockEvents.filter(e => e.status === 'Active'))}
+                {renderTable(events.filter(e => e.status === 'Active'))}
               </CardContent>
             </Card>
           </TabsContent>
@@ -152,7 +157,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {renderTable(mockEvents.filter(e => e.status === 'Restored'))}
+                {renderTable(events.filter(e => e.status === 'Restored'))}
               </CardContent>
             </Card>
           </TabsContent>
