@@ -45,7 +45,7 @@ export default function FaultsPage() {
     for (const event of events) {
         const feederNames = event.feederIds.map(id => getFeederName(id)).join('; ');
         const eventType = event.type;
-        const subType = event.type === 'Fault' ? event.faultType : event.shutdownType;
+        const subType = event.type === 'Fault' ? event.faultType : 'N/A';
         const tripTime = new Date(event.timestamp).toLocaleString();
         const chargeTime = event.chargeTime ? new Date(event.chargeTime).toLocaleString() : 'N/A';
         const status = event.status;
