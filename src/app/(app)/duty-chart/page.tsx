@@ -12,6 +12,7 @@ import {
   isToday,
   startOfMonth,
   subMonths,
+  differenceInDays,
 } from 'date-fns';
 import {
   ChevronLeft,
@@ -22,7 +23,13 @@ import {
   Eye,
 } from 'lucide-react';
 import { Header } from '@/components/header';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -43,37 +50,25 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-// This is a placeholder for a more sophisticated logic that would persist this state.
-const initialPatternIndices: { [staffId: string]: number } = {};
-dutyStaff.forEach((staff, index) => {
-  initialPatternIndices[staff.id] = index * 2;
-});
-
 function generateDutyForDate(
   staffList: DutyStaff[],
   date: Date
 ): Map<string, DutyCode> {
   const duties = new Map<string, DutyCode>();
-  const monthStart = startOfMonth(date);
 
   staffList.forEach((staff) => {
-    let patternIndex =
-      (initialPatternIndices[staff.id] || 0) +
-      (monthStart.getFullYear() * 12 + monthStart.getMonth());
-
-    const daysInMonth = eachDayOfInterval({
-      start: monthStart,
-      end: date,
-    });
+    const anchorDate = new Date(staff.patternStartDate);
+    const dayDifference = differenceInDays(date, anchorDate);
     
-    daysInMonth.forEach((day) => {
-        if(getDate(day) === getDate(date)) {
-            duties.set(staff.id, staff.pattern[patternIndex % staff.pattern.length]);
-        }
-        patternIndex++;
-    });
-
+    if (dayDifference >= 0) {
+      const patternIndex = (staff.initialPatternIndex + dayDifference) % staff.pattern.length;
+      duties.set(staff.id, staff.pattern[patternIndex]);
+    } else {
+      // If the date is before the anchor date, there's no duty assigned yet.
+      // Or handle as per requirement, maybe show 'N/A'
+    }
   });
+
   return duties;
 }
 
@@ -90,19 +85,24 @@ function generateDutyForMonth(
 
   staffList.forEach((staff) => {
     const staffDuties: { [day: number]: DutyCode } = {};
-    let patternIndex =
-      (initialPatternIndices[staff.id] || 0) +
-      (month.getFullYear() * 12 + month.getMonth());
+    const anchorDate = new Date(staff.patternStartDate);
 
     daysInMonth.forEach((day) => {
       const dayOfMonth = getDate(day);
-      staffDuties[dayOfMonth] = staff.pattern[patternIndex % staff.pattern.length];
-      patternIndex++;
+      const dayDifference = differenceInDays(day, anchorDate);
+
+      if (dayDifference >= 0) {
+        const patternIndex = (staff.initialPatternIndex + dayDifference) % staff.pattern.length;
+        staffDuties[dayOfMonth] = staff.pattern[patternIndex];
+      } else {
+        // Before anchor date, no duty.
+      }
     });
     duties.set(staff.id, staffDuties);
   });
   return duties;
 }
+
 
 function getDutyColor(duty: DutyCode) {
   switch (duty) {

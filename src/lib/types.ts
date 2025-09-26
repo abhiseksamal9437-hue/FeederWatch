@@ -89,6 +89,8 @@ export interface DutyStaff {
   name: string;
   category: StaffCategory;
   pattern: DutyCode[];
+  patternStartDate: string; // YYYY-MM-DD
+  initialPatternIndex: number;
 }
 
 export interface DutyChartData {
