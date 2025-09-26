@@ -45,11 +45,11 @@ export default function FaultsPage() {
     for (const event of events) {
         const feederNames = event.feederIds.map(id => getFeederName(id)).join('; ');
         const eventType = event.type;
-        const subType = event.type === 'Fault' ? event.faultType : event.shutdownType;
+        const subType = event.type === 'Fault' ? event.faultType : 'N/A';
         const tripTime = new Date(event.timestamp).toLocaleString();
         const chargeTime = event.chargeTime ? new Date(event.chargeTime).toLocaleString() : 'N/A';
         const status = event.status;
-        const remarks = event.type === 'Fault' ? event.remarks.replace(/,/g, ';') : 'N/A';
+        const remarks = event.type === 'Fault' ? (event.remarks || '').replace(/,/g, ';') : 'N/A';
 
         const row = [feederNames, eventType, subType, tripTime, chargeTime, status, remarks];
         csvRows.push(row.map(val => `"${val}"`).join(','));
@@ -68,7 +68,6 @@ export default function FaultsPage() {
     link.click();
     document.body.removeChild(link);
   };
-
 
   const renderEventRow = (event: EventLog) => (
     <TableRow key={event.id}>
