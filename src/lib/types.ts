@@ -8,7 +8,8 @@ export interface BaseEvent {
   id: string;
   eventGroupId: string;
   feederIds: string[];
-  timestamp: string;
+  timestamp: string; // This will be the trip time
+  chargeTime?: string; // This will be the restore time
   status: 'Active' | 'Restored';
 }
 

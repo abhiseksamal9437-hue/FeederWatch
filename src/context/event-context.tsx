@@ -25,9 +25,18 @@ export function EventProvider({ children }: { children: ReactNode }) {
 
   const updateEventStatus = (eventId: string, status: 'Active' | 'Restored') => {
     setEvents(prevEvents =>
-      prevEvents.map(event =>
-        event.id === eventId ? { ...event, status } : event
-      )
+      prevEvents.map(event => {
+        if (event.id === eventId) {
+          const updatedEvent = { ...event, status };
+          if (status === 'Restored') {
+            updatedEvent.chargeTime = new Date().toISOString();
+          } else {
+            delete updatedEvent.chargeTime;
+          }
+          return updatedEvent;
+        }
+        return event;
+      })
     );
   };
 
