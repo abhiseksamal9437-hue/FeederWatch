@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useContext } from 'react';
-import { File, ListFilter } from 'lucide-react';
+import { useContext, useState } from 'react';
+import { File, ListFilter, Trash2 } from 'lucide-react';
 import { Header } from '@/components/header';
 import {
   Card,
@@ -30,21 +30,34 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { mockFeeders } from '@/lib/data';
-import type { EventLog } from '@/lib/types';
 import { EventContext } from '@/context/event-context';
+import type { EventLog } from '@/lib/types';
 import { ClientTimestamp } from '@/components/client-timestamp';
-
-const getFeederName = (id: string) =>
-  mockFeeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
 
 function EventTableRow({
   event,
   updateEventStatus,
+  onDelete,
 }: {
   event: EventLog;
   updateEventStatus: (eventId: string, status: 'Active' | 'Restored') => void;
+  onDelete: (eventId: string) => void;
 }) {
+  const { feeders } = useContext(EventContext);
+  const getFeederName = (id: string) =>
+    feeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
+
   return (
     <TableRow key={event.id}>
       <TableCell>
@@ -71,7 +84,7 @@ function EventTableRow({
           {event.status}
         </Badge>
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right space-x-2">
         {event.status === 'Active' && (
           <Button
             size="sm"
@@ -81,6 +94,15 @@ function EventTableRow({
             Mark Restored
           </Button>
         )}
+         <Button
+            size="icon"
+            variant="ghost"
+            className='text-destructive'
+            onClick={() => onDelete(event.id)}
+          >
+            <Trash2 className="h-4 w-4" />
+            <span className="sr-only">Delete</span>
+          </Button>
       </TableCell>
     </TableRow>
   );
@@ -89,9 +111,11 @@ function EventTableRow({
 function EventTable({
   events,
   updateEventStatus,
+  onDelete,
 }: {
   events: EventLog[];
   updateEventStatus: (eventId: string, status: 'Active' | 'Restored') => void;
+  onDelete: (eventId: string) => void;
 }) {
   if (events.length === 0) {
     return <p className='text-center text-muted-foreground py-8'>No events to display.</p>
@@ -106,9 +130,7 @@ function EventTable({
           <TableHead className="hidden md:table-cell">Trip Time</TableHead>
           <TableHead className="hidden md:table-cell">Charge Time</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>
-            <span className="sr-only">Actions</span>
-          </TableHead>
+          <TableHead className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -117,6 +139,7 @@ function EventTable({
             key={event.id}
             event={event}
             updateEventStatus={updateEventStatus}
+            onDelete={onDelete}
           />
         ))}
       </TableBody>
@@ -126,7 +149,23 @@ function EventTable({
 
 
 export default function FaultsPage() {
-  const { events, updateEventStatus } = useContext(EventContext);
+  const { events, updateEventStatus, deleteEvent, feeders } = useContext(EventContext);
+  const { toast } = useToast();
+  const [deleteCandidateId, setDeleteCandidateId] = useState<string | null>(null);
+
+  const getFeederName = (id: string) =>
+    feeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
+
+  const handleDeleteConfirm = () => {
+    if (deleteCandidateId) {
+      deleteEvent(deleteCandidateId);
+      toast({
+        title: 'Event Deleted',
+        description: 'The event has been successfully removed.',
+      });
+      setDeleteCandidateId(null);
+    }
+  };
 
   const handleExport = () => {
     const headers = [
@@ -231,7 +270,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <EventTable events={events} updateEventStatus={updateEventStatus} />
+                <EventTable events={events} updateEventStatus={updateEventStatus} onDelete={setDeleteCandidateId} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -247,6 +286,7 @@ export default function FaultsPage() {
                 <EventTable
                   events={events.filter((e) => e.status === 'Active')}
                   updateEventStatus={updateEventStatus}
+                  onDelete={setDeleteCandidateId}
                 />
               </CardContent>
             </Card>
@@ -263,12 +303,28 @@ export default function FaultsPage() {
                 <EventTable
                   events={events.filter((e) => e.status === 'Restored')}
                   updateEventStatus={updateEventStatus}
+                  onDelete={setDeleteCandidateId}
                 />
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
       </main>
+
+       <AlertDialog open={!!deleteCandidateId} onOpenChange={(open) => !open && setDeleteCandidateId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the event from the history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteCandidateId(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

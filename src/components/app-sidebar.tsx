@@ -27,6 +27,7 @@ const navItems = [
   { href: '/faults', icon: AlertTriangle, label: 'Fault Logs' },
   { href: '/maintenance', icon: Wrench, label: 'Maintenance' },
   { href: '/analysis', icon: FlaskConical, label: 'AI Analysis' },
+  { href: '/settings', icon: Settings, label: 'Settings' },
 ];
 
 export function AppSidebar() {
@@ -48,7 +49,7 @@ export function AppSidebar() {
               href={href}
               className={cn(
                 'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                pathname === href && 'bg-muted text-primary'
+                pathname.startsWith(href) && 'bg-muted text-primary'
               )}
             >
               <Icon className="h-4 w-4" />
