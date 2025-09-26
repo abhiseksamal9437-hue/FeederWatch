@@ -34,42 +34,10 @@ import { useContext } from 'react';
 import { EventContext } from '@/context/event-context';
 import { ClientTimestamp } from '@/components/client-timestamp';
 
-export default function FaultsPage() {
-  const { events, updateEventStatus } = useContext(EventContext);
-  const getFeederName = (id: string) => mockFeeders.find(f => f.id === id)?.name || 'Unknown Feeder';
 
-  const handleExport = () => {
-    const headers = ['Feeder(s)', 'Event Type', 'Details', 'Trip Time', 'Charge Time', 'Status', 'Remarks'];
-    const csvRows = [headers.join(',')];
+const getFeederName = (id: string) => mockFeeders.find(f => f.id === id)?.name || 'Unknown Feeder';
 
-    for (const event of events) {
-        const feederNames = event.feederIds.map(id => getFeederName(id)).join('; ');
-        const eventType = event.type;
-        const subType = event.type === 'Fault' ? event.faultType : 'N/A';
-        const tripTime = new Date(event.timestamp).toLocaleString();
-        const chargeTime = event.chargeTime ? new Date(event.chargeTime).toLocaleString() : 'N/A';
-        const status = event.status;
-        const remarks = event.type === 'Fault' ? (event.remarks || '').replace(/,/g, ';') : 'N/A';
-
-        const row = [feederNames, eventType, subType, tripTime, chargeTime, status, remarks];
-        csvRows.push(row.map(val => `"${val}"`).join(','));
-    }
-
-    const csvString = csvRows.join('\n');
-    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    if (link.href) {
-        URL.revokeObjectURL(link.href);
-    }
-    const url = URL.createObjectURL(blob);
-    link.href = url;
-    link.setAttribute('download', 'feederwatch_events.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const renderEventRow = (event: EventLog) => (
+const renderEventRow = (event: EventLog, updateEventStatus: (eventId: string, status: "Active" | "Restored") => void) => (
     <TableRow key={event.id}>
       <TableCell>
         <div className="font-medium">{getFeederName(event.feederIds[0])}</div>
@@ -101,7 +69,7 @@ export default function FaultsPage() {
     </TableRow>
   );
 
-  const renderTable = (filteredEvents: EventLog[]) => (
+const renderTable = (filteredEvents: EventLog[], updateEventStatus: (eventId: string, status: "Active" | "Restored") => void) => (
     <Table>
       <TableHeader>
         <TableRow>
@@ -115,9 +83,44 @@ export default function FaultsPage() {
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>{filteredEvents.map(renderEventRow)}</TableBody>
+      <TableBody>{filteredEvents.map(event => renderEventRow(event, updateEventStatus))}</TableBody>
     </Table>
-  );
+);
+
+
+export default function FaultsPage() {
+  const { events, updateEventStatus } = useContext(EventContext);
+  
+  const handleExport = () => {
+    const headers = ['Feeder(s)', 'Event Type', 'Details', 'Trip Time', 'Charge Time', 'Status', 'Remarks'];
+    const csvRows = [headers.join(',')];
+
+    for (const event of events) {
+        const feederNames = event.feederIds.map(id => getFeederName(id)).join('; ');
+        const eventType = event.type;
+        const subType = event.type === 'Fault' ? event.faultType : event.shutdownType;
+        const tripTime = new Date(event.timestamp).toLocaleString();
+        const chargeTime = event.chargeTime ? new Date(event.chargeTime).toLocaleString() : 'N/A';
+        const status = event.status;
+        const remarks = event.type === 'Fault' ? (event.remarks || '').replace(/,/g, ';') : 'N/A';
+
+        const row = [feederNames, eventType, String(subType), tripTime, chargeTime, status, remarks];
+        csvRows.push(row.map(val => `"${val}"`).join(','));
+    }
+
+    const csvString = csvRows.join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.href) {
+        URL.revokeObjectURL(link.href);
+    }
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.setAttribute('download', 'feederwatch_events.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <>
@@ -164,7 +167,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {renderTable(events)}
+                {renderTable(events, updateEventStatus)}
               </CardContent>
             </Card>
           </TabsContent>
@@ -177,7 +180,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </Header>
               <CardContent>
-                {renderTable(events.filter(e => e.status === 'Active'))}
+                {renderTable(events.filter(e => e.status === 'Active'), updateEventStatus)}
               </CardContent>
             </Card>
           </TabsContent>
@@ -190,7 +193,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </Header>
               <CardContent>
-                {renderTable(events.filter(e => e.status === 'Restored'))}
+                {renderTable(events.filter(e => e.status === 'Restored'), updateEventStatus)}
               </CardContent>
             </Card>
           </TabsContent>
