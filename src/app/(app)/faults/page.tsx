@@ -34,10 +34,17 @@ import { useContext } from 'react';
 import { EventContext } from '@/context/event-context';
 import { ClientTimestamp } from '@/components/client-timestamp';
 
+const getFeederName = (id: string) =>
+  mockFeeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
 
-const getFeederName = (id: string) => mockFeeders.find(f => f.id === id)?.name || 'Unknown Feeder';
-
-const renderEventRow = (event: EventLog, updateEventStatus: (eventId: string, status: "Active" | "Restored") => void) => (
+function EventTableRow({
+  event,
+  updateEventStatus,
+}: {
+  event: EventLog;
+  updateEventStatus: (eventId: string, status: 'Active' | 'Restored') => void;
+}) {
+  return (
     <TableRow key={event.id}>
       <TableCell>
         <div className="font-medium">{getFeederName(event.feederIds[0])}</div>
@@ -52,7 +59,11 @@ const renderEventRow = (event: EventLog, updateEventStatus: (eventId: string, st
         <ClientTimestamp timestamp={event.timestamp} />
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        {event.chargeTime ? <ClientTimestamp timestamp={event.chargeTime} /> : 'N/A'}
+        {event.chargeTime ? (
+          <ClientTimestamp timestamp={event.chargeTime} />
+        ) : (
+          'N/A'
+        )}
       </TableCell>
       <TableCell>
         <Badge variant={event.status === 'Active' ? 'destructive' : 'secondary'}>
@@ -61,15 +72,31 @@ const renderEventRow = (event: EventLog, updateEventStatus: (eventId: string, st
       </TableCell>
       <TableCell className="text-right">
         {event.status === 'Active' && (
-          <Button size="sm" variant="outline" onClick={() => updateEventStatus(event.id, 'Restored')}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => updateEventStatus(event.id, 'Restored')}
+          >
             Mark Restored
           </Button>
         )}
       </TableCell>
     </TableRow>
   );
+}
 
-const renderTable = (filteredEvents: EventLog[], updateEventStatus: (eventId: string, status: "Active" | "Restored") => void) => (
+function EventTable({
+  events,
+  updateEventStatus,
+}: {
+  events: EventLog[];
+  updateEventStatus: (eventId: string, status: 'Active' | 'Restored') => void;
+}) {
+  if (events.length === 0) {
+    return <p className='text-center text-muted-foreground py-8'>No events to display.</p>
+  }
+
+  return (
     <Table>
       <TableHeader>
         <TableRow>
@@ -83,36 +110,64 @@ const renderTable = (filteredEvents: EventLog[], updateEventStatus: (eventId: st
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>{filteredEvents.map(event => renderEventRow(event, updateEventStatus))}</TableBody>
+      <TableBody>
+        {events.map((event) => (
+          <EventTableRow
+            key={event.id}
+            event={event}
+            updateEventStatus={updateEventStatus}
+          />
+        ))}
+      </TableBody>
     </Table>
-);
-
+  );
+}
 
 export default function FaultsPage() {
   const { events, updateEventStatus } = useContext(EventContext);
-  
+
   const handleExport = () => {
-    const headers = ['Feeder(s)', 'Event Type', 'Details', 'Trip Time', 'Charge Time', 'Status', 'Remarks'];
+    const headers = [
+      'Feeder(s)',
+      'Event Type',
+      'Details',
+      'Trip Time',
+      'Charge Time',
+      'Status',
+      'Remarks',
+    ];
     const csvRows = [headers.join(',')];
 
     for (const event of events) {
-        const feederNames = event.feederIds.map(id => getFeederName(id)).join('; ');
-        const eventType = event.type;
-        const subType = event.type === 'Fault' ? event.faultType : event.shutdownType;
-        const tripTime = new Date(event.timestamp).toLocaleString();
-        const chargeTime = event.chargeTime ? new Date(event.chargeTime).toLocaleString() : 'N/A';
-        const status = event.status;
-        const remarks = event.type === 'Fault' ? (event.remarks || '').replace(/,/g, ';') : 'N/A';
+      const feederNames = event.feederIds.map((id) => getFeederName(id)).join('; ');
+      const eventType = event.type;
+      const subType =
+        event.type === 'Fault' ? event.faultType : event.shutdownType;
+      const tripTime = new Date(event.timestamp).toLocaleString();
+      const chargeTime = event.chargeTime
+        ? new Date(event.chargeTime).toLocaleString()
+        : 'N/A';
+      const status = event.status;
+      const remarks =
+        event.type === 'Fault' ? (event.remarks || '').replace(/,/g, ';') : 'N/A';
 
-        const row = [feederNames, eventType, String(subType), tripTime, chargeTime, status, remarks];
-        csvRows.push(row.map(val => `"${val}"`).join(','));
+      const row = [
+        feederNames,
+        eventType,
+        String(subType),
+        tripTime,
+        chargeTime,
+        status,
+        remarks,
+      ];
+      csvRows.push(row.map((val) => `"${val}"`).join(','));
     }
 
     const csvString = csvRows.join('\n');
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     if (link.href) {
-        URL.revokeObjectURL(link.href);
+      URL.revokeObjectURL(link.href);
     }
     const url = URL.createObjectURL(blob);
     link.href = url;
@@ -147,10 +202,17 @@ export default function FaultsPage() {
                   <DropdownMenuLabel>Filter by</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuCheckboxItem checked>Fault</DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem>Planned Shutdown</DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem>
+                    Planned Shutdown
+                  </DropdownMenuCheckboxItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button size="sm" variant="outline" className="h-8 gap-1" onClick={handleExport}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1"
+                onClick={handleExport}
+              >
                 <File className="h-3.5 w-3.5" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                   Export
@@ -167,25 +229,28 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {renderTable(events, updateEventStatus)}
+                <EventTable events={events} updateEventStatus={updateEventStatus} />
               </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="active">
-             <Card>
+            <Card>
               <CardHeader>
                 <CardTitle>Active Events</CardTitle>
                 <CardDescription>
                   A log of all active faults and planned shutdowns.
                 </CardDescription>
-              </Header>
+              </CardHeader>
               <CardContent>
-                {renderTable(events.filter(e => e.status === 'Active'), updateEventStatus)}
+                <EventTable
+                  events={events.filter((e) => e.status === 'Active')}
+                  updateEventStatus={updateEventStatus}
+                />
               </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="restored">
-             <Card>
+            <Card>
               <CardHeader>
                 <CardTitle>Restored Events</CardTitle>
                 <CardDescription>
@@ -193,7 +258,10 @@ export default function FaultsPage() {
                 </CardDescription>
               </Header>
               <CardContent>
-                {renderTable(events.filter(e => e.status === 'Restored'), updateEventStatus)}
+                <EventTable
+                  events={events.filter((e) => e.status === 'Restored')}
+                  updateEventStatus={updateEventStatus}
+                />
               </CardContent>
             </Card>
           </TabsContent>
