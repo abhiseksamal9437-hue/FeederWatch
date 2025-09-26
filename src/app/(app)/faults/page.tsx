@@ -101,25 +101,23 @@ export default function FaultsPage() {
     </TableRow>
   );
 
-  const renderTable = (filteredEvents: EventLog[]) => {
-    return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Feeder(s)</TableHead>
-            <TableHead className="hidden md:table-cell">Event Type</TableHead>
-            <TableHead className="hidden md:table-cell">Trip Time</TableHead>
-            <TableHead className="hidden md:table-cell">Charge Time</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>{filteredEvents.map(renderEventRow)}</TableBody>
-      </Table>
-    );
-  };
+  const renderTable = (filteredEvents: EventLog[]) => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Feeder(s)</TableHead>
+          <TableHead className="hidden md:table-cell">Event Type</TableHead>
+          <TableHead className="hidden md:table-cell">Trip Time</TableHead>
+          <TableHead className="hidden md:table-cell">Charge Time</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>{filteredEvents.map(renderEventRow)}</TableBody>
+    </Table>
+  );
 
   return (
     <>
