@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { useState } from 'react';
-import type { MaintenanceTask, MaintenanceNote, EquipmentType } from '@/lib/types';
+import type { MaintenanceTask, MaintenanceNote, EquipmentType, MaintenanceFrequency } from '@/lib/types';
 import { ClientTimestamp } from '@/components/client-timestamp';
 import { AddMaintenanceNoteDialog } from '@/components/add-maintenance-note-dialog';
 
@@ -85,17 +85,12 @@ function MaintenanceNoteCard({ note }: { note: MaintenanceNote }) {
 function MaintenanceTasks() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentType | 'all'>('all');
+  const [frequencyFilter, setFrequencyFilter] = useState<MaintenanceFrequency>('Daily');
 
-  const filteredTasks =
-    equipmentFilter === 'all'
-      ? mockMaintenanceTasks
-      : mockMaintenanceTasks.filter(
-          (task) => task.equipmentType === equipmentFilter
-        );
+  const filteredTasks = mockMaintenanceTasks
+  .filter(task => equipmentFilter === 'all' || task.equipmentType === equipmentFilter)
+  .filter(task => task.frequency === frequencyFilter);
 
-  const dailyTasks = filteredTasks.filter((t) => t.frequency === 'Daily');
-  const weeklyTasks = filteredTasks.filter((t) => t.frequency === 'Weekly');
-  const monthlyTasks = filteredTasks.filter((t) => t.frequency === 'Monthly');
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[1fr_380px]">
@@ -105,8 +100,8 @@ function MaintenanceTasks() {
           <CardDescription>
             Tasks automatically generated from the O&M manual.
           </CardDescription>
-          <div className="pt-2">
-            <Select
+          <div className="pt-4 flex items-center gap-4">
+             <Select
               value={equipmentFilter}
               onValueChange={(value) =>
                 setEquipmentFilter(value as EquipmentType | 'all')
@@ -124,42 +119,23 @@ function MaintenanceTasks() {
                 ))}
               </SelectContent>
             </Select>
+            <div className="flex items-center gap-2 rounded-md bg-muted p-1">
+                <Button variant={frequencyFilter === 'Daily' ? 'primary-active' : 'ghost'} size="sm" onClick={() => setFrequencyFilter('Daily')}>Daily</Button>
+                <Button variant={frequencyFilter === 'Weekly' ? 'primary-active' : 'ghost'} size="sm" onClick={() => setFrequencyFilter('Weekly')}>Weekly</Button>
+                <Button variant={frequencyFilter === 'Monthly' ? 'primary-active' : 'ghost'} size="sm" onClick={() => setFrequencyFilter('Monthly')}>Monthly</Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {dailyTasks.length > 0 && (
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Daily</h3>
-              <div className="space-y-2">
-                {dailyTasks.map((task) => (
-                  <MaintenanceTaskCard key={task.id} task={task} />
-                ))}
-              </div>
+          {filteredTasks.length > 0 ? (
+            <div className="space-y-2">
+              {filteredTasks.map((task) => (
+                <MaintenanceTaskCard key={task.id} task={task} />
+              ))}
             </div>
+          ) : (
+            <p className="text-muted-foreground text-sm text-center py-4">No tasks match the current filters.</p>
           )}
-          {weeklyTasks.length > 0 && (
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Weekly</h3>
-              <div className="space-y-2">
-                {weeklyTasks.map((task) => (
-                  <MaintenanceTaskCard key={task.id} task={task} />
-                ))}
-              </div>
-            </div>
-          )}
-          {monthlyTasks.length > 0 && (
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Monthly</h3>
-              <div className="space-y-2">
-                {monthlyTasks.map((task) => (
-                  <MaintenanceTaskCard key={task.id} task={task} />
-                ))}
-              </div>
-            </div>
-          )}
-           {filteredTasks.length === 0 && (
-             <p className="text-muted-foreground text-sm text-center py-4">No tasks match the current filter.</p>
-           )}
         </CardContent>
       </Card>
       <div className="space-y-6">
@@ -279,3 +255,5 @@ export default function MaintenancePage() {
     </>
   );
 }
+
+    
