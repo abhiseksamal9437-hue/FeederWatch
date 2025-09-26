@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { useState } from 'react';
-import type { MaintenanceTask, MaintenanceNote } from '@/lib/types';
+import type { MaintenanceTask, MaintenanceNote, EquipmentType } from '@/lib/types';
 import { ClientTimestamp } from '@/components/client-timestamp';
 import { AddMaintenanceNoteDialog } from '@/components/add-maintenance-note-dialog';
 
@@ -84,6 +84,19 @@ function MaintenanceNoteCard({ note }: { note: MaintenanceNote }) {
 
 function MaintenanceTasks() {
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [equipmentFilter, setEquipmentFilter] = useState<EquipmentType | 'all'>('all');
+
+  const filteredTasks =
+    equipmentFilter === 'all'
+      ? mockMaintenanceTasks
+      : mockMaintenanceTasks.filter(
+          (task) => task.equipmentType === equipmentFilter
+        );
+
+  const dailyTasks = filteredTasks.filter((t) => t.frequency === 'Daily');
+  const weeklyTasks = filteredTasks.filter((t) => t.frequency === 'Weekly');
+  const monthlyTasks = filteredTasks.filter((t) => t.frequency === 'Monthly');
+
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[1fr_380px]">
       <Card>
@@ -93,7 +106,12 @@ function MaintenanceTasks() {
             Tasks automatically generated from the O&M manual.
           </CardDescription>
           <div className="pt-2">
-            <Select>
+            <Select
+              value={equipmentFilter}
+              onValueChange={(value) =>
+                setEquipmentFilter(value as EquipmentType | 'all')
+              }
+            >
               <SelectTrigger className="w-[200px]">
                 <SelectValue placeholder="Filter by equipment..." />
               </SelectTrigger>
@@ -109,36 +127,39 @@ function MaintenanceTasks() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Daily</h3>
-            <div className="space-y-2">
-              {mockMaintenanceTasks
-                .filter((t) => t.frequency === 'Daily')
-                .map((task) => (
+          {dailyTasks.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Daily</h3>
+              <div className="space-y-2">
+                {dailyTasks.map((task) => (
                   <MaintenanceTaskCard key={task.id} task={task} />
                 ))}
+              </div>
             </div>
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Weekly</h3>
-            <div className="space-y-2">
-              {mockMaintenanceTasks
-                .filter((t) => t.frequency === 'Weekly')
-                .map((task) => (
+          )}
+          {weeklyTasks.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Weekly</h3>
+              <div className="space-y-2">
+                {weeklyTasks.map((task) => (
                   <MaintenanceTaskCard key={task.id} task={task} />
                 ))}
+              </div>
             </div>
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Monthly</h3>
-            <div className="space-y-2">
-              {mockMaintenanceTasks
-                .filter((t) => t.frequency === 'Monthly')
-                .map((task) => (
+          )}
+          {monthlyTasks.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Monthly</h3>
+              <div className="space-y-2">
+                {monthlyTasks.map((task) => (
                   <MaintenanceTaskCard key={task.id} task={task} />
                 ))}
+              </div>
             </div>
-          </div>
+          )}
+           {filteredTasks.length === 0 && (
+             <p className="text-muted-foreground text-sm text-center py-4">No tasks match the current filter.</p>
+           )}
         </CardContent>
       </Card>
       <div className="space-y-6">
