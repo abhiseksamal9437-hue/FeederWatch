@@ -9,18 +9,8 @@ import {
   Settings,
   Wrench,
 } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from './ui/card';
-import { Button } from './ui/button';
 import { Logo } from './icons';
 import { cn } from '@/lib/utils';
-import { mockUser } from '@/lib/data';
-import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -57,21 +47,6 @@ export function AppSidebar() {
             </Link>
           ))}
         </nav>
-      </div>
-      <div className="mt-auto p-4">
-        <Card>
-          <CardHeader className="p-2 pt-0 md:p-4">
-            <CardTitle>Premium Features</CardTitle>
-            <CardDescription>
-              Unlock AI-powered anomaly detection and root cause analysis.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-            <Button size="sm" className="w-full">
-              Upgrade
-            </Button>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );
