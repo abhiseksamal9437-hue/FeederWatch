@@ -57,6 +57,10 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
     if (!id) return '';
     return mockFeeders.find(f => f.id === id)?.name || 'Unknown';
   }
+  const getFeederVoltage = (id: string | null) => {
+    if (!id) return null;
+    return mockFeeders.find(f => f.id === id)?.voltage || null;
+  }
 
   const handleFeederClick = (feederId: string) => {
     setSelectedFeederId(feederId);
@@ -206,7 +210,17 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
     </>
   );
 
-  const renderFaultDetails = () => (
+  const renderFaultDetails = () => {
+    const voltage = getFeederVoltage(selectedFeederId);
+    const commonFaultTypes: FaultEvent['faultType'][] = ['Over-Current', 'Earth-Fault', 'O/c and e/f'];
+    const highVoltageFaultTypes: FaultEvent['faultType'][] = ['A/R operated on your side', 'A/R operated on their side', 'Differential operated'];
+    const lowVoltageFaultTypes: FaultEvent['faultType'][] = ['Over-Voltage', 'Under-Voltage'];
+
+    const faultOptions = voltage === '132kV' 
+      ? [...commonFaultTypes, ...highVoltageFaultTypes]
+      : [...commonFaultTypes, ...lowVoltageFaultTypes];
+    
+    return (
     <>
       <DialogHeader>
         <DialogTitle>Step 3: Log Fault Details</DialogTitle>
@@ -221,10 +235,9 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
               <SelectValue placeholder="Select fault type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Over-Current">Over-Current</SelectItem>
-              <SelectItem value="Earth-Fault">Earth-Fault</SelectItem>
-              <SelectItem value="Over-Voltage">Over-Voltage</SelectItem>
-              <SelectItem value="Under-Voltage">Under-Voltage</SelectItem>
+              {faultOptions.map(type => (
+                <SelectItem key={type} value={type}>{type}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -283,7 +296,7 @@ export function LogEventDialog({ children }: { children: ReactNode }) {
         <Button onClick={handleSubmitFault}>Submit Fault Log</Button>
       </DialogFooter>
     </>
-  );
+  )};
 
   const renderShutdownDetails = () => (
     <>

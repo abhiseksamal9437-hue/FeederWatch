@@ -15,7 +15,15 @@ export interface BaseEvent {
 
 export interface FaultEvent extends BaseEvent {
   type: 'Fault';
-  faultType: 'Over-Current' | 'Earth-Fault' | 'Over-Voltage' | 'Under-Voltage';
+  faultType:
+    | 'Over-Current'
+    | 'Earth-Fault'
+    | 'Over-Voltage'
+    | 'Under-Voltage'
+    | 'O/c and e/f'
+    | 'A/R operated on your side'
+    | 'A/R operated on their side'
+    | 'Differential operated';
   affectedPhases: ('A' | 'B' | 'C')[];
   currentIa: number;
   currentIb: number;
