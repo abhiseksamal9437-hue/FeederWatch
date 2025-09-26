@@ -146,12 +146,6 @@ function MaintenanceTasks() {
               selected={date}
               onSelect={setDate}
               className="p-0"
-              classNames={{
-                root: 'w-full',
-                month: 'w-full',
-                table: 'w-full',
-                head_row: 'w-full',
-              }}
             />
           </CardContent>
         </Card>
