@@ -1,5 +1,7 @@
 'use client';
 
+import { useContext } from 'react';
+import { File, ListFilter } from 'lucide-react';
 import { Header } from '@/components/header';
 import {
   Card,
@@ -17,8 +19,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { mockFeeders } from '@/lib/data';
-import type { EventLog } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -28,9 +28,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { File, ListFilter } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useContext } from 'react';
+import { mockFeeders } from '@/lib/data';
+import type { EventLog } from '@/lib/types';
 import { EventContext } from '@/context/event-context';
 import { ClientTimestamp } from '@/components/client-timestamp';
 
@@ -122,6 +122,7 @@ function EventTable({
     </Table>
   );
 }
+
 
 export default function FaultsPage() {
   const { events, updateEventStatus } = useContext(EventContext);
