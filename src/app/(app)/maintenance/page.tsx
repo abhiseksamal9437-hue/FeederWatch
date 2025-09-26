@@ -28,6 +28,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { useState } from 'react';
 import type { MaintenanceTask, MaintenanceNote } from '@/lib/types';
 import { ClientTimestamp } from '@/components/client-timestamp';
+import { AddMaintenanceNoteDialog } from '@/components/add-maintenance-note-dialog';
 
 const equipmentTypes = [
   'Transformer',
@@ -58,21 +59,27 @@ function MaintenanceTaskCard({ task }: { task: MaintenanceTask }) {
 }
 
 function MaintenanceNoteCard({ note }: { note: MaintenanceNote }) {
-    return (
-        <div className="flex flex-col gap-2 rounded-lg border p-4">
-            <div className='flex justify-between items-start'>
-                <div>
-                    <h3 className='font-semibold'>{note.title}</h3>
-                    <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                        {note.equipmentType && <Badge variant="secondary">{note.equipmentType}</Badge>}
-                        <Badge variant={note.priority === 'Critical' ? 'destructive' : 'outline'}>{note.priority}</Badge>
-                    </div>
-                </div>
-                <ClientTimestamp timestamp={note.plannedDate} />
-            </div>
-            <p className='text-sm text-muted-foreground'>{note.description}</p>
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border p-4">
+      <div className="flex justify-between items-start">
+        <div>
+          <h3 className="font-semibold">{note.title}</h3>
+          <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
+            {note.equipmentType && (
+              <Badge variant="secondary">{note.equipmentType}</Badge>
+            )}
+            <Badge
+              variant={note.priority === 'Critical' ? 'destructive' : 'outline'}
+            >
+              {note.priority}
+            </Badge>
+          </div>
         </div>
-    )
+        <ClientTimestamp timestamp={note.plannedDate} />
+      </div>
+      <p className="text-sm text-muted-foreground">{note.description}</p>
+    </div>
+  );
 }
 
 function MaintenanceTasks() {
@@ -122,7 +129,7 @@ function MaintenanceTasks() {
                 ))}
             </div>
           </div>
-           <div>
+          <div>
             <h3 className="text-lg font-semibold mb-2">Monthly</h3>
             <div className="space-y-2">
               {mockMaintenanceTasks
@@ -157,47 +164,77 @@ function MaintenanceTasks() {
 }
 
 function MaintenanceNotes() {
-    const today = new Date();
-    const upcomingNotes = mockMaintenanceNotes.filter(n => new Date(n.plannedDate) > today);
-    const pastNotes = mockMaintenanceNotes.filter(n => new Date(n.plannedDate) < today);
+  const [notes, setNotes] = useState<MaintenanceNote[]>(mockMaintenanceNotes);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-    return (
-        <Card>
-            <CardHeader>
-                <div className='flex justify-between items-center'>
-                    <div>
-                        <CardTitle>Notes & Planned Work</CardTitle>
-                        <CardDescription>User-created maintenance notes and reminders.</CardDescription>
-                    </div>
-                    <Button>
-                        <FilePlus className="mr-2 h-4 w-4" /> Add Note
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                 <div>
-                    <h3 className="text-lg font-semibold mb-4">Upcoming</h3>
-                    <div className="space-y-4">
-                        {upcomingNotes.length > 0 ? (
-                            upcomingNotes.map(note => <MaintenanceNoteCard key={note.id} note={note} />)
-                        ): (
-                            <p className='text-muted-foreground text-sm'>No upcoming planned work.</p>
-                        )}
-                    </div>
-                </div>
-                 <div>
-                    <h3 className="text-lg font-semibold mb-4">Past</h3>
-                     <div className="space-y-4">
-                        {pastNotes.length > 0 ? (
-                            pastNotes.map(note => <MaintenanceNoteCard key={note.id} note={note} />)
-                        ): (
-                            <p className='text-muted-foreground text-sm'>No past planned work.</p>
-                        )}
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-    )
+  const addNote = (newNote: Omit<MaintenanceNote, 'id' | 'status'>) => {
+    const noteToAdd: MaintenanceNote = {
+      ...newNote,
+      id: `mnote_${Date.now()}`,
+      status: 'Pending',
+    };
+    setNotes((prev) => [noteToAdd, ...prev]);
+  };
+
+  const upcomingNotes = notes
+    .filter((n) => new Date(n.plannedDate) >= today)
+    .sort((a, b) => new Date(a.plannedDate).getTime() - new Date(b.plannedDate).getTime());
+
+  const pastNotes = notes
+    .filter((n) => new Date(n.plannedDate) < today)
+    .sort((a, b) => new Date(b.plannedDate).getTime() - new Date(a.plannedDate).getTime());
+
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex justify-between items-center">
+          <div>
+            <CardTitle>Notes & Planned Work</CardTitle>
+            <CardDescription>
+              User-created maintenance notes and reminders.
+            </CardDescription>
+          </div>
+          <AddMaintenanceNoteDialog onAddNote={addNote}>
+            <Button>
+              <FilePlus className="mr-2 h-4 w-4" /> Add Note
+            </Button>
+          </AddMaintenanceNoteDialog>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Upcoming</h3>
+          <div className="space-y-4">
+            {upcomingNotes.length > 0 ? (
+              upcomingNotes.map((note) => (
+                <MaintenanceNoteCard key={note.id} note={note} />
+              ))
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                No upcoming planned work.
+              </p>
+            )}
+          </div>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Past</h3>
+          <div className="space-y-4">
+            {pastNotes.length > 0 ? (
+              pastNotes.map((note) => (
+                <MaintenanceNoteCard key={note.id} note={note} />
+              ))
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                No past planned work.
+              </p>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function MaintenancePage() {
