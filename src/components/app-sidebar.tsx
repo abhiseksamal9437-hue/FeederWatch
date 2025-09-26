@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Settings,
   Wrench,
+  CalendarDays,
 } from 'lucide-react';
 import { Logo } from './icons';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,7 @@ const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/faults', icon: AlertTriangle, label: 'Fault Logs' },
   { href: '/maintenance', icon: Wrench, label: 'Maintenance' },
+  { href: '/duty-chart', icon: CalendarDays, label: 'Duty Chart' },
   { href: '/analysis', icon: FlaskConical, label: 'AI Analysis' },
   { href: '/settings', icon: Settings, label: 'Editor' },
 ];

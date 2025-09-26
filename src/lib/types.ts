@@ -52,7 +52,8 @@ export type MaintenanceFrequency =
   | 'Quarterly'
   | 'Half-Yearly'
   | 'Yearly'
-  | 'SOS';
+  | 'SOS'
+  | '2–5 Yearly';
 
 export interface MaintenanceTask {
   id: string;
@@ -77,4 +78,20 @@ export interface MaintenanceNote {
         recurrence: 'none' | 'daily' | 'weekly' | 'monthly';
     };
     status: 'Pending' | 'Done';
+}
+
+// Duty Chart Types
+export type DutyCode = 'A' | 'B' | 'C' | 'G' | 'Off' | 'O';
+export type StaffCategory = 'Operator' | 'Guard';
+
+export interface DutyStaff {
+  id: string;
+  name: string;
+  category: StaffCategory;
+  pattern: DutyCode[];
+}
+
+export interface DutyChartData {
+  staffId: string;
+  duties: { [day: number]: DutyCode };
 }
