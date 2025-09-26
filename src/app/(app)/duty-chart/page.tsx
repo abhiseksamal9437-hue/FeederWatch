@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -134,14 +135,17 @@ function TodaysDutyView({
         { code: 'C', label: 'Shift C (Night)'},
         { code: 'G', label: 'General Shift'},
         { code: 'Off', label: 'Rest Day'},
-        { code: 'O', label: 'Rest Day'},
     ];
 
     const getStaffOnDuty = (dutyCode: DutyCode) => {
         const staffOnDuty: DutyStaff[] = [];
         staff.forEach(s => {
             const duty = duties.get(s.id);
-            if(duty === dutyCode || (duty === 'O' && dutyCode === 'Off')) {
+            if (dutyCode === 'Off') {
+                if (duty === 'O' || duty === 'Off') {
+                    staffOnDuty.push(s);
+                }
+            } else if(duty === dutyCode) {
                 staffOnDuty.push(s);
             }
         })
@@ -150,27 +154,34 @@ function TodaysDutyView({
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {shifts.filter(shift => getStaffOnDuty(shift.code).length > 0).map(shift => (
-            <Card key={shift.code}>
-                <CardHeader>
-                    <CardTitle className="text-lg">{shift.label}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-2">
-                        {getStaffOnDuty(shift.code).map(s => (
-                             <div key={s.id} className="flex items-center gap-2 text-sm p-2 rounded-md bg-muted">
-                                {s.category === 'Guard' ? (
-                                    <Shield className="h-4 w-4 text-muted-foreground" />
-                                ) : (
-                                    <User className="h-4 w-4 text-muted-foreground" />
-                                )}
-                                <span className="font-medium">{s.name}</span>
+        {shifts.map(shift => {
+            const staffOnDuty = getStaffOnDuty(shift.code);
+            return (
+                <Card key={shift.code}>
+                    <CardHeader>
+                        <CardTitle className="text-lg">{shift.label}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {staffOnDuty.length > 0 ? (
+                             <div className="space-y-2">
+                                {staffOnDuty.map(s => (
+                                    <div key={s.id} className="flex items-center gap-2 text-sm p-2 rounded-md bg-muted">
+                                        {s.category === 'Guard' ? (
+                                            <Shield className="h-4 w-4 text-muted-foreground" />
+                                        ) : (
+                                            <User className="h-4 w-4 text-muted-foreground" />
+                                        )}
+                                        <span className="font-medium">{s.name}</span>
+                                    </div>
+                                ))}
                             </div>
-                        ))}
-                    </div>
-                </CardContent>
-            </Card>
-        ))}
+                        ) : (
+                            <p className="text-sm text-muted-foreground">No staff on duty.</p>
+                        )}
+                    </CardContent>
+                </Card>
+            )
+        })}
     </div>
   );
 }
