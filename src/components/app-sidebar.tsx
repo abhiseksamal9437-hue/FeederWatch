@@ -17,7 +17,7 @@ const navItems = [
   { href: '/faults', icon: AlertTriangle, label: 'Fault Logs' },
   { href: '/maintenance', icon: Wrench, label: 'Maintenance' },
   { href: '/analysis', icon: FlaskConical, label: 'AI Analysis' },
-  { href: '/settings', icon: Settings, label: 'Settings' },
+  { href: '/settings', icon: Settings, label: 'Editor' },
 ];
 
 export function AppSidebar() {
