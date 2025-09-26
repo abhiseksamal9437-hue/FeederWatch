@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   addMonths,
   eachDayOfInterval,
@@ -129,6 +129,12 @@ function TodaysDutyView({
   staff: DutyStaff[];
   duties: Map<string, DutyCode>;
 }) {
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+
     const shifts: { code: DutyCode, label: string}[] = [
         { code: 'A', label: 'Shift A (Morning)'},
         { code: 'B', label: 'Shift B (Afternoon)'},
@@ -151,6 +157,10 @@ function TodaysDutyView({
         })
         return staffOnDuty;
     }
+
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -353,3 +363,5 @@ export default function DutyChartPage() {
     </>
   );
 }
+
+    
