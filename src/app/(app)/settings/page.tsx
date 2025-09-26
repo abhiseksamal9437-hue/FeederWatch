@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -30,7 +31,7 @@ import {
 } from '@/components/ui/select';
 import { useContext, useState } from 'react';
 import { EventContext } from '@/context/event-context';
-import type { Feeder } from '@/lib/types';
+import type { Feeder, DutyStaff, StaffCategory } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
@@ -47,10 +48,10 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 function ThemeSettings() {
   const { setTheme } = useTheme();
@@ -111,11 +112,9 @@ function FeederManager() {
     }
 
     if (currentFeeder) {
-      // Update existing feeder
       updateFeeder({ ...currentFeeder, name, voltage });
       toast({ title: 'Feeder Updated', description: `Updated ${name}.` });
     } else {
-      // Add new feeder
       addFeeder({ id: `f_${Date.now()}`, name, voltage });
       toast({ title: 'Feeder Added', description: `Added ${name}.` });
     }
@@ -251,6 +250,197 @@ function FeederManager() {
   );
 }
 
+function StaffManager() {
+  const { dutyStaff, addStaff, updateStaff, deleteStaff } = useContext(EventContext);
+  const { toast } = useToast();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [currentStaff, setCurrentStaff] = useState<DutyStaff | null>(null);
+  const [staffToDelete, setStaffToDelete] = useState<DutyStaff | null>(null);
+  const [activeTab, setActiveTab] = useState<StaffCategory>('Operator');
+
+  const openDialog = (staff: DutyStaff | null) => {
+    setCurrentStaff(staff);
+    setIsDialogOpen(true);
+  };
+
+  const openDeleteAlert = (staff: DutyStaff) => {
+    setStaffToDelete(staff);
+    setIsAlertOpen(true);
+  };
+
+  const handleSaveStaff = (formData: FormData) => {
+    const name = formData.get('name') as string;
+    const pattern = (formData.get('pattern') as string).split(',').map(s => s.trim());
+
+    if (!name || !pattern || pattern.length !== 7) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Staff name and a 7-day pattern (comma-separated) are required.',
+      });
+      return;
+    }
+
+    if (currentStaff) {
+      updateStaff({ ...currentStaff, name, pattern: pattern as DutyStaff['pattern'] });
+      toast({ title: 'Staff Updated', description: `Updated ${name}.` });
+    } else {
+      addStaff({
+        id: `${activeTab.toLowerCase().slice(0,2)}_${Date.now()}`,
+        name,
+        pattern: pattern as DutyStaff['pattern'],
+        category: activeTab,
+        patternStartDate: '2025-09-01',
+        initialPatternIndex: 0,
+      });
+      toast({ title: 'Staff Added', description: `Added ${name}.` });
+    }
+    setIsDialogOpen(false);
+    setCurrentStaff(null);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (staffToDelete) {
+      deleteStaff(staffToDelete.id);
+      toast({
+        title: 'Staff Deleted',
+        description: `Removed ${staffToDelete.name}.`,
+      });
+      setIsAlertOpen(false);
+      setStaffToDelete(null);
+    }
+  };
+
+  const renderTable = (category: StaffCategory) => {
+    const staffList = dutyStaff.filter(s => s.category === category).sort((a, b) => a.name.localeCompare(b.name));
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Weekly Pattern</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {staffList.map((staff) => (
+            <TableRow key={staff.id}>
+              <TableCell className="font-medium">{staff.name}</TableCell>
+              <TableCell className='font-mono text-xs'>{staff.pattern.join(', ')}</TableCell>
+              <TableCell className="text-right">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openDialog(staff)}
+                >
+                  Edit
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ml-2 text-destructive"
+                  onClick={() => openDeleteAlert(staff)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Staff Management</CardTitle>
+            <CardDescription>
+              Add, edit, or remove staff and their duty patterns.
+            </CardDescription>
+          </div>
+          <Button onClick={() => openDialog(null)}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Staff
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as StaffCategory)}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="Operator">Operators</TabsTrigger>
+            <TabsTrigger value="Guard">Guards</TabsTrigger>
+          </TabsList>
+          <TabsContent value="Operator" className='mt-4'>
+            {renderTable('Operator')}
+          </TabsContent>
+          <TabsContent value="Guard" className='mt-4'>
+            {renderTable('Guard')}
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {currentStaff ? 'Edit Staff' : `Add New ${activeTab}`}
+            </DialogTitle>
+          </DialogHeader>
+          <form action={handleSaveStaff} className="space-y-4">
+            <div>
+              <Label htmlFor="name">Staff Name</Label>
+              <Input
+                id="name"
+                name="name"
+                defaultValue={currentStaff?.name}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="pattern">Weekly Pattern</Label>
+              <Input
+                id="pattern"
+                name="pattern"
+                defaultValue={currentStaff?.pattern.join(', ')}
+                placeholder='e.g., A, A, B, B, C, C, Off'
+                required
+              />
+              <p className="text-xs text-muted-foreground mt-1">Enter 7 comma-separated duty codes.</p>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                {currentStaff ? 'Save Changes' : 'Add Staff'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the staff member: <strong>{staffToDelete?.name}</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  );
+}
+
+
 export default function EditorPage() {
   return (
     <>
@@ -259,6 +449,7 @@ export default function EditorPage() {
         <div className="space-y-8">
           <ThemeSettings />
           <FeederManager />
+          <StaffManager />
         </div>
       </main>
     </>

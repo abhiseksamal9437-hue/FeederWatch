@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import {
   addMonths,
   eachDayOfInterval,
@@ -40,7 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { dutyStaff, generateMonthlyChart, getTodaysDuty, type LeaveRecord, type MonthlyChart } from '@/lib/duty-data';
+import { generateMonthlyChart, getTodaysDuty, type LeaveRecord, type MonthlyChart } from '@/lib/duty-data';
 import type { DutyCode, DutyStaff } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
@@ -50,6 +51,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { EventContext } from '@/context/event-context';
 
 function getDutyColor(duty: DutyCode | string) {
   if (duty.endsWith('*')) { // Handle coverage shifts
@@ -75,11 +77,9 @@ function getDutyColor(duty: DutyCode | string) {
 }
 
 function TodaysDutyView({
-  staff,
-  dutyInfo
+  dutyInfo,
 }: {
-  staff: DutyStaff[];
-  dutyInfo: ReturnType<typeof getTodaysDuty>
+  dutyInfo: ReturnType<typeof getTodaysDuty>;
 }) {
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
@@ -225,6 +225,7 @@ function FullChartView({
 }
 
 export default function DutyChartPage() {
+  const { dutyStaff } = useContext(EventContext);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
   const [category, setCategory] = useState<'Operator' | 'Guard'>('Operator');
@@ -342,7 +343,7 @@ export default function DutyChartPage() {
           </CardHeader>
           <CardContent>
             {view === 'today' ? (
-              <TodaysDutyView staff={filteredStaff} dutyInfo={todaysDutyInfo} />
+              <TodaysDutyView dutyInfo={todaysDutyInfo} />
             ) : (
               <FullChartView
                 staff={filteredStaff}
