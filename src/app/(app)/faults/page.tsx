@@ -32,6 +32,7 @@ import { File, ListFilter } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useContext } from 'react';
 import { EventContext } from '@/context/event-context';
+import { ClientTimestamp } from '@/components/client-timestamp';
 
 export default function FaultsPage() {
   const { events, updateEventStatus } = useContext(EventContext);
@@ -50,7 +51,7 @@ export default function FaultsPage() {
       </TableCell>
       <TableCell className="hidden md:table-cell">{event.type}</TableCell>
       <TableCell className="hidden md:table-cell">
-        {new Date(event.timestamp).toLocaleString()}
+        <ClientTimestamp timestamp={event.timestamp} />
       </TableCell>
       <TableCell>
         <Badge variant={event.status === 'Active' ? 'destructive' : 'secondary'}>
