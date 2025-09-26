@@ -64,7 +64,7 @@ export const dutyStaff: DutyStaff[] = [
     id: 'guard_04',
     name: 'P.K. NAYAK',
     category: 'Guard',
-    pattern: ['C', 'C', 'B', 'C', 'A', 'O', 'C'],
+    pattern: ['C', 'B', 'A', 'O', 'C', 'B', 'A'],
     patternStartDate: '2025-09-01',
     initialPatternIndex: 0,
   },
