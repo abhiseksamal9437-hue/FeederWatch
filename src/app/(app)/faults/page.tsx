@@ -45,7 +45,7 @@ export default function FaultsPage() {
     for (const event of events) {
         const feederNames = event.feederIds.map(id => getFeederName(id)).join('; ');
         const eventType = event.type;
-        const subType = event.type === 'Fault' ? event.faultType : 'N/A';
+        const subType = event.type === 'Fault' ? event.faultType : event.shutdownType;
         const tripTime = new Date(event.timestamp).toLocaleString();
         const chargeTime = event.chargeTime ? new Date(event.chargeTime).toLocaleString() : 'N/A';
         const status = event.status;
@@ -101,24 +101,25 @@ export default function FaultsPage() {
     </TableRow>
   );
 
-  const renderTable = (filteredEvents: EventLog[]) => (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Feeder(s)</TableHead>
-          <TableHead className="hidden md:table-cell">Event Type</TableHead>
-          <TableHead className="hidden md:table-cell">Trip Time</TableHead>
-          <TableHead className="hidden md:table-cell">Charge Time</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>
-            <span className="sr-only">Actions</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>{filteredEvents.map(renderEventRow)}</TableBody>
-    </Table>
-  );
-
+  const renderTable = (filteredEvents: EventLog[]) => {
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Feeder(s)</TableHead>
+            <TableHead className="hidden md:table-cell">Event Type</TableHead>
+            <TableHead className="hidden md:table-cell">Trip Time</TableHead>
+            <TableHead className="hidden md:table-cell">Charge Time</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>{filteredEvents.map(renderEventRow)}</TableBody>
+      </Table>
+    );
+  };
 
   return (
     <>
