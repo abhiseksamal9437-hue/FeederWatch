@@ -100,7 +100,7 @@ function MaintenanceTasks() {
           <CardDescription>
             Tasks automatically generated from the O&M manual.
           </CardDescription>
-          <div className="pt-4 flex items-center gap-4">
+          <div className="pt-4 flex flex-wrap items-center gap-4">
              <Select
               value={equipmentFilter}
               onValueChange={(value) =>
@@ -255,5 +255,3 @@ export default function MaintenancePage() {
     </>
   );
 }
-
-    
