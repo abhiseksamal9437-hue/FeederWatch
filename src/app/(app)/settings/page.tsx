@@ -274,18 +274,30 @@ function StaffManager() {
   const handleSaveStaff = (formData: FormData) => {
     const name = formData.get('name') as string;
     const pattern = (formData.get('pattern') as string).split(',').map(s => s.trim());
+    const patternStartDate = formData.get('patternStartDate') as string;
 
-    if (!name || !pattern || pattern.length !== 7) {
+    if (!name || !pattern || pattern.length !== 7 || !patternStartDate) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Staff name and a 7-day pattern (comma-separated) are required.',
+        description: 'All fields are required. Pattern must be 7 comma-separated values.',
+      });
+      return;
+    }
+    
+    // Validate date format YYYY-MM-DD
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(patternStartDate)) {
+       toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Please use YYYY-MM-DD format for the start date.',
       });
       return;
     }
 
+
     if (currentStaff) {
-      updateStaff({ ...currentStaff, name, pattern: pattern as DutyStaff['pattern'] });
+      updateStaff({ ...currentStaff, name, pattern: pattern as DutyStaff['pattern'], patternStartDate });
       toast({ title: 'Staff Updated', description: `Updated ${name}.` });
     } else {
       addStaff({
@@ -293,7 +305,7 @@ function StaffManager() {
         name,
         pattern: pattern as DutyStaff['pattern'],
         category: activeTab,
-        patternStartDate: '2025-09-01',
+        patternStartDate: patternStartDate,
         initialPatternIndex: 0,
       });
       toast({ title: 'Staff Added', description: `Added ${name}.` });
@@ -322,6 +334,7 @@ function StaffManager() {
           <TableRow>
             <TableHead>Name</TableHead>
             <TableHead>Weekly Pattern</TableHead>
+            <TableHead>Pattern Start Date</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -330,6 +343,7 @@ function StaffManager() {
             <TableRow key={staff.id}>
               <TableCell className="font-medium">{staff.name}</TableCell>
               <TableCell className='font-mono text-xs'>{staff.pattern.join(', ')}</TableCell>
+              <TableCell className='font-mono text-xs'>{staff.patternStartDate}</TableCell>
               <TableCell className="text-right">
                 <Button
                   variant="outline"
@@ -411,6 +425,17 @@ function StaffManager() {
                 required
               />
               <p className="text-xs text-muted-foreground mt-1">Enter 7 comma-separated duty codes.</p>
+            </div>
+             <div>
+              <Label htmlFor="patternStartDate">Pattern Start Date</Label>
+              <Input
+                id="patternStartDate"
+                name="patternStartDate"
+                defaultValue={currentStaff?.patternStartDate}
+                placeholder='YYYY-MM-DD'
+                required
+              />
+              <p className="text-xs text-muted-foreground mt-1">The date the pattern begins (e.g., 2025-09-01).</p>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>
