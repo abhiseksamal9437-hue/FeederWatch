@@ -258,7 +258,7 @@ export default function FaultsPage() {
                 <CardDescription>
                   A log of all restored faults and planned shutdowns.
                 </CardDescription>
-              </Header>
+                </CardHeader>
               <CardContent>
                 <EventTable
                   events={events.filter((e) => e.status === 'Restored')}

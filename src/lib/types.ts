@@ -35,3 +35,46 @@ export interface User {
   email: string;
   avatar: string;
 }
+
+// Maintenance Module Types
+
+export type EquipmentType =
+  | 'Transformer'
+  | 'Switchgear'
+  | 'Battery'
+  | 'ACDB/DCDB'
+  | 'Yard';
+
+export type MaintenanceFrequency =
+  | 'Daily'
+  | 'Weekly'
+  | 'Monthly'
+  | 'Quarterly'
+  | 'Half-Yearly'
+  | 'Yearly'
+  | 'SOS';
+
+export interface MaintenanceTask {
+  id: string;
+  title: string;
+  equipmentType: EquipmentType;
+  frequency: MaintenanceFrequency;
+  status: 'Pending' | 'Done';
+  source: 'manual' | 'user';
+  reminder?: boolean;
+  notes?: string;
+}
+
+export interface MaintenanceNote {
+    id: string;
+    title: string;
+    description: string;
+    equipmentType?: EquipmentType;
+    plannedDate: string;
+    priority: 'Normal' | 'Critical';
+    reminder?: {
+        enabled: boolean;
+        recurrence: 'none' | 'daily' | 'weekly' | 'monthly';
+    };
+    status: 'Pending' | 'Done';
+}

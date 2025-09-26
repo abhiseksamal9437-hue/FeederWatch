@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   FlaskConical,
   Settings,
+  Wrench,
 } from 'lucide-react';
 import {
   Card,
@@ -24,6 +25,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/faults', icon: AlertTriangle, label: 'Fault Logs' },
+  { href: '/maintenance', icon: Wrench, label: 'Maintenance' },
   { href: '/analysis', icon: FlaskConical, label: 'AI Analysis' },
 ];
 
