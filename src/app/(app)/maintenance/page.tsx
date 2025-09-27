@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { MaintenanceTask, MaintenanceNote, EquipmentType, MaintenanceFrequency } from '@/lib/types';
 import { ClientTimestamp } from '@/components/client-timestamp';
 import { AddMaintenanceNoteDialog } from '@/components/add-maintenance-note-dialog';
@@ -87,9 +87,9 @@ function MaintenanceTasks() {
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentType | 'all'>('all');
   const [frequencyFilter, setFrequencyFilter] = useState<MaintenanceFrequency>('Daily');
 
-  const filteredTasks = mockMaintenanceTasks
+  const filteredTasks = useMemo(() => mockMaintenanceTasks
   .filter(task => equipmentFilter === 'all' || task.equipmentType === equipmentFilter)
-  .filter(task => task.frequency === frequencyFilter);
+  .filter(task => task.frequency === frequencyFilter), [equipmentFilter, frequencyFilter]);
 
 
   return (
@@ -156,8 +156,6 @@ function MaintenanceTasks() {
 
 function MaintenanceNotes() {
   const [notes, setNotes] = useState<MaintenanceNote[]>(mockMaintenanceNotes);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
 
   const addNote = (newNote: Omit<MaintenanceNote, 'id' | 'status'>) => {
     const noteToAdd: MaintenanceNote = {
@@ -167,14 +165,21 @@ function MaintenanceNotes() {
     };
     setNotes((prev) => [noteToAdd, ...prev]);
   };
+  
+  const { upcomingNotes, pastNotes } = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-  const upcomingNotes = notes
-    .filter((n) => new Date(n.plannedDate) >= today)
-    .sort((a, b) => new Date(a.plannedDate).getTime() - new Date(b.plannedDate).getTime());
+    const upcoming = notes
+      .filter((n) => new Date(n.plannedDate) >= today)
+      .sort((a, b) => new Date(a.plannedDate).getTime() - new Date(b.plannedDate).getTime());
 
-  const pastNotes = notes
-    .filter((n) => new Date(n.plannedDate) < today)
-    .sort((a, b) => new Date(b.plannedDate).getTime() - new Date(a.plannedDate).getTime());
+    const past = notes
+      .filter((n) => new Date(n.plannedDate) < today)
+      .sort((a, b) => new Date(b.plannedDate).getTime() - new Date(a.plannedDate).getTime());
+
+    return { upcomingNotes: upcoming, pastNotes: past };
+  }, [notes]);
 
 
   return (

@@ -34,7 +34,7 @@ import {
   Thermometer,
   Zap,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
@@ -169,7 +169,7 @@ function RootCauseAnalysisForm() {
     }
   }, [state, toast]);
 
-  const exampleFaultData = JSON.stringify([
+  const exampleFaultData = useMemo(() => JSON.stringify([
     {
       "faultType": "Over-Current",
       "affectedPhases": ["A"],
@@ -184,7 +184,7 @@ function RootCauseAnalysisForm() {
       "timestamp": "2024-05-22T14:30:00Z",
       "remarks": "Clear weather conditions."
     }
-  ], null, 2);
+  ], null, 2), []);
 
   return (
     <Card>
