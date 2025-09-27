@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -25,8 +26,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/header';
-import { mockFeeders } from '@/lib/data';
-import type { EventLog } from '@/lib/types';
 import {
   ChartContainer,
   ChartTooltip,
@@ -35,16 +34,7 @@ import {
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import { useContext, useMemo } from 'react';
 import { EventContext } from '@/context/event-context';
-
-const chartData = [
-  { date: "2024-05-01", events: 2 },
-  { date: "2024-05-02", events: 3 },
-  { date: "2024-05-03", events: 1 },
-  { date: "2024-05-04", events: 5 },
-  { date: "2024-05-05", events: 4 },
-  { date: "2024-05-06", events: 2 },
-  { date: "2024-05-07", events: 3 },
-]
+import { subDays, format, eachDayOfInterval } from 'date-fns';
 
 const chartConfig = {
   events: {
@@ -54,19 +44,37 @@ const chartConfig = {
 }
 
 export default function DashboardPage() {
-  const { events } = useContext(EventContext);
+  const { events, getFeederName } = useContext(EventContext);
 
-  const { activeFaults, totalEvents, restoredEvents } = useMemo(() => {
+  const { activeFaults, totalEvents, restoredEvents, totalFeeders } = useMemo(() => {
     const activeFaults = events.filter((e) => e.status === 'Active').length;
     const totalEvents = events.length;
     const restoredEvents = totalEvents - activeFaults;
-    return { activeFaults, totalEvents, restoredEvents };
+    return { activeFaults, totalEvents, restoredEvents, totalFeeders: events.length };
   }, [events]);
 
   const recentEvents = useMemo(() => events.slice(0, 5), [events]);
-
-  const getFeederName = (id: string) => mockFeeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
   
+  const chartData = useMemo(() => {
+    const today = new Date();
+    const last7Days = eachDayOfInterval({ start: subDays(today, 6), end: today });
+    const eventCounts: { [key: string]: number } = {};
+
+    for (const event of events) {
+      const eventDate = format(new Date(event.timestamp), 'yyyy-MM-dd');
+      eventCounts[eventDate] = (eventCounts[eventDate] || 0) + 1;
+    }
+
+    return last7Days.map(day => {
+      const dateStr = format(day, 'yyyy-MM-dd');
+      return {
+        date: dateStr,
+        events: eventCounts[dateStr] || 0,
+      };
+    });
+  }, [events]);
+
+
   return (
     <>
       <Header title="Dashboard" />
@@ -108,7 +116,7 @@ export default function DashboardPage() {
               <Zap className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{mockFeeders.length}</div>
+              <div className="text-2xl font-bold">{totalFeeders}</div>
               <p className="text-xs text-muted-foreground">3 new feeders added this year</p>
             </CardContent>
           </Card>

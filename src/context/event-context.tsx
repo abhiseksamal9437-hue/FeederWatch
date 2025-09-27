@@ -1,6 +1,6 @@
 
 'use client';
-import { createContext, useState, type ReactNode, useEffect } from 'react';
+import { createContext, useState, type ReactNode, useEffect, useMemo, useCallback } from 'react';
 import { mockEvents, mockFeeders, mockDutyStaff } from '@/lib/data';
 import type { EventLog, Feeder, DutyStaff } from '@/lib/types';
 
@@ -17,6 +17,7 @@ type EventContextType = {
   addStaff: (staff: DutyStaff) => void;
   updateStaff: (staff: DutyStaff) => void;
   deleteStaff: (staffId: string) => void;
+  getFeederName: (id: string) => string;
 };
 
 export const EventContext = createContext<EventContextType>({
@@ -32,6 +33,7 @@ export const EventContext = createContext<EventContextType>({
   addStaff: () => {},
   updateStaff: () => {},
   deleteStaff: () => {},
+  getFeederName: () => 'Unknown Feeder',
 });
 
 const isBrowser = typeof window !== 'undefined';
@@ -63,6 +65,18 @@ export function EventProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if(isBrowser) localStorage.setItem('dutyStaff', JSON.stringify(dutyStaff));
   }, [dutyStaff]);
+
+  const feederMap = useMemo(() => {
+    const map = new Map<string, string>();
+    feeders.forEach(feeder => {
+      map.set(feeder.id, feeder.name);
+    });
+    return map;
+  }, [feeders]);
+
+  const getFeederName = useCallback((id: string) => {
+    return feederMap.get(id) || 'Unknown Feeder';
+  }, [feederMap]);
 
 
   const addEvent = (event: EventLog) => {
@@ -114,7 +128,7 @@ export function EventProvider({ children }: { children: ReactNode }) {
 
 
   return (
-    <EventContext.Provider value={{ events, feeders, dutyStaff, addEvent, updateEventStatus, deleteEvent, addFeeder, updateFeeder, deleteFeeder, addStaff, updateStaff, deleteStaff }}>
+    <EventContext.Provider value={{ events, feeders, dutyStaff, addEvent, updateEventStatus, deleteEvent, addFeeder, updateFeeder, deleteFeeder, addStaff, updateStaff, deleteStaff, getFeederName }}>
       {children}
     </EventContext.Provider>
   );

@@ -45,19 +45,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 
-function EventTableRow({
+const EventTableRow = memo(function EventTableRow({
   event,
   updateEventStatus,
   onDelete,
+  getFeederName,
 }: {
   event: EventLog;
   updateEventStatus: (eventId: string, status: 'Active' | 'Restored') => void;
   onDelete: (eventId: string) => void;
+  getFeederName: (id: string) => string;
 }) {
-  const { feeders } = useContext(EventContext);
-  const getFeederName = (id: string) =>
-    feeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
-
   return (
     <TableRow key={event.id}>
       <TableCell>
@@ -106,16 +104,18 @@ function EventTableRow({
       </TableCell>
     </TableRow>
   );
-}
+});
 
 const EventTable = memo(function EventTable({
   events,
   updateEventStatus,
   onDelete,
+  getFeederName
 }: {
   events: EventLog[];
   updateEventStatus: (eventId: string, status: 'Active' | 'Restored') => void;
   onDelete: (eventId: string) => void;
+  getFeederName: (id: string) => string;
 }) {
   if (events.length === 0) {
     return <p className='text-center text-muted-foreground py-8'>No events to display.</p>
@@ -140,6 +140,7 @@ const EventTable = memo(function EventTable({
             event={event}
             updateEventStatus={updateEventStatus}
             onDelete={onDelete}
+            getFeederName={getFeederName}
           />
         ))}
       </TableBody>
@@ -149,15 +150,28 @@ const EventTable = memo(function EventTable({
 
 
 export default function FaultsPage() {
-  const { events, updateEventStatus, deleteEvent, feeders } = useContext(EventContext);
+  const { events, updateEventStatus, deleteEvent, getFeederName } = useContext(EventContext);
   const { toast } = useToast();
   const [deleteCandidateId, setDeleteCandidateId] = useState<string | null>(null);
+  
+  const [filters, setFilters] = useState({
+    fault: true,
+    shutdown: true,
+  });
 
-  const activeEvents = useMemo(() => events.filter(e => e.status === 'Active'), [events]);
-  const restoredEvents = useMemo(() => events.filter(e => e.status === 'Restored'), [events]);
+  const handleFilterChange = (filterName: 'fault' | 'shutdown', checked: boolean) => {
+    setFilters(prev => ({...prev, [filterName]: checked}));
+  }
 
-  const getFeederName = (id: string) =>
-    feeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
+  const filteredEvents = useMemo(() => events.filter(event => {
+    if (event.type === 'Fault' && filters.fault) return true;
+    if (event.type === 'Planned Shutdown' && filters.shutdown) return true;
+    return false;
+  }), [events, filters]);
+
+  const activeEvents = useMemo(() => filteredEvents.filter(e => e.status === 'Active'), [filteredEvents]);
+  const restoredEvents = useMemo(() => filteredEvents.filter(e => e.status === 'Restored'), [filteredEvents]);
+
 
   const handleDeleteConfirm = () => {
     if (deleteCandidateId) {
@@ -182,7 +196,7 @@ export default function FaultsPage() {
     ];
     const csvRows = [headers.join(',')];
 
-    for (const event of events) {
+    for (const event of filteredEvents) {
       const feederNames = event.feederIds.map((id) => getFeederName(id)).join('; ');
       const eventType = event.type;
       const subType =
@@ -243,10 +257,10 @@ export default function FaultsPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+                  <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuCheckboxItem checked>Fault</DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem checked={filters.fault} onCheckedChange={(c) => handleFilterChange('fault', !!c)}>Fault</DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem checked={filters.shutdown} onCheckedChange={(c) => handleFilterChange('shutdown', !!c)}>
                     Planned Shutdown
                   </DropdownMenuCheckboxItem>
                 </DropdownMenuContent>
@@ -273,7 +287,7 @@ export default function FaultsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <EventTable events={events} updateEventStatus={updateEventStatus} onDelete={setDeleteCandidateId} />
+                <EventTable events={filteredEvents} updateEventStatus={updateEventStatus} onDelete={setDeleteCandidateId} getFeederName={getFeederName} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -290,6 +304,7 @@ export default function FaultsPage() {
                   events={activeEvents}
                   updateEventStatus={updateEventStatus}
                   onDelete={setDeleteCandidateId}
+                  getFeederName={getFeederName}
                 />
               </CardContent>
             </Card>
@@ -307,6 +322,7 @@ export default function FaultsPage() {
                   events={restoredEvents}
                   updateEventStatus={updateEventStatus}
                   onDelete={setDeleteCandidateId}
+                  getFeederName={getFeederName}
                 />
               </CardContent>
             </Card>
