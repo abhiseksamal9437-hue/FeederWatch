@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 export const metadata: Metadata = {
   title: 'FeederWatch',
   description: 'Intelligent Feeder Monitoring and Fault Analysis',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
