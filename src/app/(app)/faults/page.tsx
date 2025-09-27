@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useContext, useState } from 'react';
+import { useContext, useState, memo, useMemo } from 'react';
 import { File, ListFilter, Trash2 } from 'lucide-react';
 import { Header } from '@/components/header';
 import {
@@ -108,7 +108,7 @@ function EventTableRow({
   );
 }
 
-function EventTable({
+const EventTable = memo(function EventTable({
   events,
   updateEventStatus,
   onDelete,
@@ -145,13 +145,16 @@ function EventTable({
       </TableBody>
     </Table>
   );
-}
+});
 
 
 export default function FaultsPage() {
   const { events, updateEventStatus, deleteEvent, feeders } = useContext(EventContext);
   const { toast } = useToast();
   const [deleteCandidateId, setDeleteCandidateId] = useState<string | null>(null);
+
+  const activeEvents = useMemo(() => events.filter(e => e.status === 'Active'), [events]);
+  const restoredEvents = useMemo(() => events.filter(e => e.status === 'Restored'), [events]);
 
   const getFeederName = (id: string) =>
     feeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
@@ -284,7 +287,7 @@ export default function FaultsPage() {
               </CardHeader>
               <CardContent>
                 <EventTable
-                  events={events.filter((e) => e.status === 'Active')}
+                  events={activeEvents}
                   updateEventStatus={updateEventStatus}
                   onDelete={setDeleteCandidateId}
                 />
@@ -301,7 +304,7 @@ export default function FaultsPage() {
                 </CardHeader>
               <CardContent>
                 <EventTable
-                  events={events.filter((e) => e.status === 'Restored')}
+                  events={restoredEvents}
                   updateEventStatus={updateEventStatus}
                   onDelete={setDeleteCandidateId}
                 />

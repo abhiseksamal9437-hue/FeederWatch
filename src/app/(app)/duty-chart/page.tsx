@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useMemo } from 'react';
 import {
   addMonths,
   eachDayOfInterval,
@@ -263,22 +263,26 @@ export default function DutyChartPage() {
     setView(newView);
   };
 
-  const filteredStaff = dutyStaff.filter((s) => s.category === category);
+  const filteredStaff = useMemo(() => dutyStaff.filter((s) => s.category === category), [dutyStaff, category]);
 
   // Data for views
   const displayDate = view === 'today' ? currentDate : currentMonth;
   const year = getYear(displayDate);
   const monthIndex = getMonth(displayDate);
 
-  const monthlyChartData = generateMonthlyChart(filteredStaff, year, monthIndex);
+  const monthlyChartData = useMemo(() => {
+    return generateMonthlyChart(filteredStaff, year, monthIndex);
+  }, [filteredStaff, year, monthIndex]);
   
-  const todayDateStr = format(currentDate, 'yyyy-MM-dd');
-  const todaysDutyInfo = getTodaysDuty(filteredStaff, todayDateStr, leaves);
+  const todaysDutyInfo = useMemo(() => {
+    const todayDateStr = format(currentDate, 'yyyy-MM-dd');
+    return getTodaysDuty(filteredStaff, todayDateStr, leaves);
+  }, [filteredStaff, currentDate, leaves]);
 
-  const daysOfMonth = eachDayOfInterval({
+  const daysOfMonth = useMemo(() => eachDayOfInterval({
     start: startOfMonth(currentMonth),
     end: endOfMonth(currentMonth),
-  });
+  }), [currentMonth]);
 
   return (
     <>

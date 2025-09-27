@@ -33,7 +33,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 import { EventContext } from '@/context/event-context';
 
 const chartData = [
@@ -55,9 +55,15 @@ const chartConfig = {
 
 export default function DashboardPage() {
   const { events } = useContext(EventContext);
-  const activeFaults = events.filter((e) => e.status === 'Active').length;
-  const totalEvents = events.length;
-  const restoredEvents = totalEvents - activeFaults;
+
+  const { activeFaults, totalEvents, restoredEvents } = useMemo(() => {
+    const activeFaults = events.filter((e) => e.status === 'Active').length;
+    const totalEvents = events.length;
+    const restoredEvents = totalEvents - activeFaults;
+    return { activeFaults, totalEvents, restoredEvents };
+  }, [events]);
+
+  const recentEvents = useMemo(() => events.slice(0, 5), [events]);
 
   const getFeederName = (id: string) => mockFeeders.find((f) => f.id === id)?.name || 'Unknown Feeder';
   
@@ -157,7 +163,7 @@ export default function DashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {events.slice(0, 5).map((event) => (
+                  {recentEvents.map((event) => (
                     <TableRow key={event.id}>
                       <TableCell>
                         <div className="font-medium">{getFeederName(event.feederIds[0])}</div>
